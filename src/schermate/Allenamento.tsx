@@ -8,6 +8,7 @@ import { CampoNumero } from '../componenti/CampoNumero';
 import { Conferma, Foglio } from '../componenti/Foglio';
 import { Icona } from '../componenti/Icona';
 import { SceltaEsercizio } from '../componenti/SceltaEsercizio';
+import { FoglioEsecuzione, Miniatura } from '../componenti/Esecuzione';
 
 const RECUPERI = [30, 45, 60, 90, 120, 150, 180, 240];
 
@@ -42,6 +43,7 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
   const [menu, setMenu] = useState<string | null>(null);
   const [termina, setTermina] = useState(false);
   const [annulla, setAnnulla] = useState(false);
+  const [esecuzione, setEsecuzione] = useState<string | null>(null);
 
   useSchermoAcceso(impostazioni.schermoAcceso);
   useEffect(() => {
@@ -106,7 +108,8 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
           <BloccoEsercizio key={v.id} voce={v} allenamento={a}
             esercizio={esercizi.find((e) => e.id === v.esercizioId)}
             onCambia={(fn) => cambiaVoce(v.id, fn)}
-            onMenu={() => setMenu(v.id)} />
+            onMenu={() => setMenu(v.id)}
+            onEsecuzione={() => setEsecuzione(v.esercizioId)} />
         ))}
 
         <button className="tasto largo tratteggiato" onClick={() => setAggiungi(true)}>
@@ -115,6 +118,7 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
         <button className="tasto-testo pericolo centrato" onClick={() => setAnnulla(true)}>Annulla allenamento</button>
       </div>
 
+      {esecuzione && <FoglioEsecuzione esercizioId={esecuzione} onChiudi={() => setEsecuzione(null)} />}
       {aggiungi && <SceltaEsercizio onScegli={aggiungiEsercizio} onChiudi={() => setAggiungi(false)} />}
 
       {sostituisci && (
@@ -175,12 +179,20 @@ function suggerimento(obiettivo: string | undefined, prima: Serie[] | undefined,
   return `L'ultima volta hai chiuso tutte le serie a ${alto}+: prova ${kg(maxKg + 2.5)} kg.`;
 }
 
-function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu }: {
+/** Serie di riscaldamento con i kg calcolati dalla prima serie dell'ultima volta. */
+function riscaldamento(n: number, kgLavoro: number | null | undefined): string {
+  const schema = n >= 2 ? [[0.5, 8], [0.75, 4]] : [[0.6, 6]];
+  if (!kgLavoro) return schema.map(([p, r]) => `${Math.round(p * 100)}% × ${r}`).join(' · ');
+  return schema.map(([p, r]) => `${kg(Math.max(0, Math.round((kgLavoro * p) / 2.5) * 2.5))} kg × ${r}`).join(' · ');
+}
+
+function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEsecuzione }: {
   voce: VoceAllenamento;
   esercizio: Esercizio | undefined;
   allenamento: Allenamento;
   onCambia: (fn: (v: VoceAllenamento) => VoceAllenamento) => void;
   onMenu: () => void;
+  onEsecuzione: () => void;
 }) {
   const { allenamenti } = useStato();
   const prima = useMemo(() => ultimaVolta(voce.esercizioId, allenamenti, allenamento.id),
@@ -214,8 +226,12 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu }: {
   return (
     <section className="voce">
       <header className="voce-testa">
+        <button className="voce-omino" onClick={onEsecuzione} aria-label="Guarda come si esegue">
+          <Miniatura esercizioId={voce.esercizioId} />
+          <span className="play-mini"><Icona nome="play" dim={10} /></span>
+        </button>
         <div>
-          <h3>{esercizio?.nome ?? 'Esercizio eliminato'}</h3>
+          <h3 onClick={onEsecuzione}>{esercizio?.nome ?? 'Esercizio eliminato'}</h3>
           <small>
             {esercizio?.gruppo}
             {voce.obiettivo && <> · obiettivo {voce.obiettivo}</>}
@@ -225,6 +241,10 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu }: {
         </div>
         <button className="tasto-icona" onClick={onMenu} aria-label="Opzioni esercizio"><Icona nome="altro" /></button>
       </header>
+      {voce.nota && <p className="nota-voce">{voce.nota}</p>}
+      {!!voce.riscaldamento && !voce.serie.some((x) => x.fatta) && (
+        <p className="riscaldamento"><Icona nome="fiamma" dim={14} /> Riscaldamento: {riscaldamento(voce.riscaldamento, prima?.serie[0]?.kg)}</p>
+      )}
       {consiglio && <p className="consiglio">{consiglio}</p>}
 
       <div className="tabella-serie">

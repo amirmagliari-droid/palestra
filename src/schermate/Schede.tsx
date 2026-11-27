@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { Scheda, VoceScheda } from '../tipi';
-import { caricaEsempio, eliminaScheda, nomeEsercizio, salvaScheda, useStato } from '../store';
+import { caricaProgramma, eliminaScheda, nomeEsercizio, salvaScheda, useStato } from '../store';
 import { orologio, plurale, quantoFa, uid } from '../util';
 import { CampoNumero } from '../componenti/CampoNumero';
 import { Conferma, Foglio } from '../componenti/Foglio';
 import { Icona } from '../componenti/Icona';
 import { SceltaEsercizio } from '../componenti/SceltaEsercizio';
+import { FoglioEsecuzione, Miniatura } from '../componenti/Esecuzione';
 
 const RECUPERI = [30, 45, 60, 90, 120, 150, 180, 240];
 
@@ -32,16 +33,7 @@ export function Schede({ onInizia }: { onInizia: (s: Scheda) => void }) {
         <button className="tasto-icona accento" onClick={nuova} aria-label="Nuova scheda"><Icona nome="piu" /></button>
       </header>
 
-      {schede.length === 0 && (
-        <div className="carta-vuota">
-          <h2>Nessuna scheda</h2>
-          <p>Una scheda è l'elenco degli esercizi di un allenamento, con serie, ripetizioni e recupero.</p>
-          <div className="riga-tasti">
-            <button className="tasto primario" onClick={nuova}>Crea la prima</button>
-            <button className="tasto" onClick={caricaEsempio}>Usa l'esempio PPL</button>
-          </div>
-        </div>
-      )}
+      {!schede.some((x) => x.id.startsWith('ul-')) && <CartaProgramma />}
 
       <ul className="lista schede">
         {schede.map((s, i) => {
@@ -68,11 +60,27 @@ export function Schede({ onInizia }: { onInizia: (s: Scheda) => void }) {
   );
 }
 
+/** Proposta del programma Upper/Lower costruito sul tuo modo di allenarti. */
+export function CartaProgramma() {
+  return (
+    <div className="carta-programma">
+      <span className="etichetta-carta">La tua scheda</span>
+      <h2>Upper / Lower · 4 giorni</h2>
+      <p>I tuoi esercizi con 2 serie pesanti da 6-8, recuperi da 1:30-2:00 e riscaldamento sul primo esercizio di ogni muscolo. In più: gambe nei giorni Lower, rematore con petto in appoggio come secondo esercizio per la schiena, estensioni sopra la testa per i tricipiti.</p>
+      <div className="giorni-programma">
+        {['Upper A', 'Lower A', 'Upper B', 'Lower B'].map((g, i) => <span key={g} style={{ animationDelay: `${i * 80}ms` }}>{g}</span>)}
+      </div>
+      <button className="tasto primario grande largo" onClick={caricaProgramma}>Carica il programma</button>
+    </div>
+  );
+}
+
 function EditorScheda({ iniziale, onChiudi }: { iniziale: Scheda; onChiudi: () => void }) {
   const { schede, impostazioni } = useStato();
   const [s, setS] = useState<Scheda>(iniziale);
   const [scegli, setScegli] = useState(false);
   const [elimina, setElimina] = useState(false);
+  const [esecuzione, setEsecuzione] = useState<string | null>(null);
   const esiste = schede.some((x) => x.id === s.id);
 
   const cambiaVoce = (i: number, parte: Partial<VoceScheda>) =>
@@ -105,8 +113,10 @@ function EditorScheda({ iniziale, onChiudi }: { iniziale: Scheda; onChiudi: () =
       {s.voci.map((v, i) => (
         <div key={`${v.esercizioId}-${i}`} className="voce-editor">
           <div className="voce-editor-testa">
-            <span className="numero-voce">{i + 1}</span>
-            <strong>{nomeEsercizio(v.esercizioId)}</strong>
+            <button className="voce-omino piccola" onClick={() => setEsecuzione(v.esercizioId)} aria-label="Guarda come si esegue">
+              <Miniatura esercizioId={v.esercizioId} />
+            </button>
+            <strong>{nomeEsercizio(v.esercizioId)}{v.nota && <small>{v.nota}</small>}</strong>
             <button className="tasto-icona piccolo" onClick={() => sposta(i, -1)} disabled={i === 0} aria-label="Sposta su"><Icona nome="su" dim={18} /></button>
             <button className="tasto-icona piccolo" onClick={() => sposta(i, 1)} disabled={i === s.voci.length - 1} aria-label="Sposta giù"><Icona nome="giu" dim={18} /></button>
             <button className="tasto-icona piccolo" onClick={() => setS({ ...s, voci: s.voci.filter((_, j) => j !== i) })} aria-label="Togli"><Icona nome="chiudi" dim={18} /></button>
@@ -141,6 +151,7 @@ function EditorScheda({ iniziale, onChiudi }: { iniziale: Scheda; onChiudi: () =
           setScegli(false);
         }} />
       )}
+      {esecuzione && <FoglioEsecuzione esercizioId={esecuzione} onChiudi={() => setEsecuzione(null)} />}
       {elimina && (
         <Conferma titolo="Eliminare la scheda?" si="Elimina" pericolo
           testo="Gli allenamenti già fatti con questa scheda restano nello storico."

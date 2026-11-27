@@ -1,5 +1,5 @@
 // Archivio sul telefono (IndexedDB). Ogni tipo di dato ha il suo contenitore.
-export const CONTENITORI = ['esercizi', 'schede', 'allenamenti', 'corpo', 'foto', 'impostazioni'] as const;
+export const CONTENITORI = ['esercizi', 'schede', 'allenamenti', 'corpo', 'foto', 'impostazioni', 'traguardi'] as const;
 export type Contenitore = (typeof CONTENITORI)[number];
 
 let aperto: Promise<IDBDatabase> | null = null;
@@ -7,13 +7,17 @@ let aperto: Promise<IDBDatabase> | null = null;
 function apri(): Promise<IDBDatabase> {
   if (!aperto) {
     aperto = new Promise((ok, ko) => {
-      const r = indexedDB.open('palestra', 1);
+      const r = indexedDB.open('palestra', 2);
       r.onupgradeneeded = () => {
         for (const c of CONTENITORI) {
           if (!r.result.objectStoreNames.contains(c)) r.result.createObjectStore(c, { keyPath: 'id' });
         }
       };
-      r.onsuccess = () => ok(r.result);
+      r.onsuccess = () => {
+        // Se un'altra copia dell'app aggiorna il database, questa si fa da parte invece di bloccarla.
+        r.result.onversionchange = () => r.result.close();
+        ok(r.result);
+      };
       r.onerror = () => ko(r.error);
     });
   }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { Allenamento, Scheda } from '../tipi';
-import { caricaEsempio, nomeEsercizio, useStato } from '../store';
+import { nomeEsercizio, useStato } from '../store';
+import { CartaProgramma } from './Schede';
 import { perSettimana, prossimaScheda, settimaneDiFila } from '../analisi';
 import { durata, giorno, giornoLungo, plurale, quantoFa, serieFatte, tonnellate, volumeAllenamento } from '../util';
 import { DettaglioAllenamento } from '../componenti/DettaglioAllenamento';
 import { Icona } from '../componenti/Icona';
+import { Numero } from '../componenti/Numero';
 
 export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
   onInizia: (da?: Scheda | Allenamento) => void;
@@ -35,9 +37,9 @@ export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
       </header>
 
       <div className="statistiche">
-        <div className="tessera"><small>Settimana</small><strong>{settimana.allenamenti}</strong><span>{settimana.allenamenti === 1 ? 'allenamento' : 'allenamenti'}</span></div>
-        <div className="tessera"><small>Di fila</small><strong>{fila}</strong><span>{fila === 1 ? 'settimana' : 'settimane'}</span></div>
-        <div className="tessera"><small>Volume</small><strong>{tonnellate(settimana.volume)}</strong><span>questa settimana</span></div>
+        <div className="tessera"><small>Settimana</small><strong><Numero valore={settimana.allenamenti} formato={(n) => String(Math.round(n))} /></strong><span>{settimana.allenamenti === 1 ? 'allenamento' : 'allenamenti'}</span></div>
+        <div className="tessera"><small>Di fila</small><strong><Numero valore={fila} formato={(n) => String(Math.round(n))} /></strong><span>{fila === 1 ? 'settimana' : 'settimane'}</span></div>
+        <div className="tessera"><small>Volume</small><strong><Numero valore={settimana.volume} formato={tonnellate} /></strong><span>questa settimana</span></div>
       </div>
 
       {attivo ? (
@@ -62,16 +64,15 @@ export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
           </div>
         </>
       ) : (
-        <div className="carta-vuota">
-          <h2>Inizia da una scheda</h2>
-          <p>Crea le tue schede (es. Push, Pull, Legs) e in palestra segni serie, ripetizioni e kg.</p>
+        <>
+          <CartaProgramma />
           <div className="riga-tasti">
-            <button className="tasto primario" onClick={onVaiSchede}>Crea una scheda</button>
-            <button className="tasto" onClick={caricaEsempio}>Usa l'esempio PPL</button>
+            <button className="tasto" onClick={onVaiSchede}>Crea una scheda mia</button>
+            <button className="tasto" onClick={() => onInizia()}>Allenamento libero</button>
           </div>
-          <button className="tasto-testo centrato" onClick={() => onInizia()}>Oppure inizia un allenamento libero</button>
-        </div>
+        </>
       )}
+      {!attivo && prossima && !schede.some((x) => x.id.startsWith('ul-')) && <CartaProgramma />}
 
       {ricordaBackup && (
         <button className="avviso-backup" onClick={onImpostazioni}>

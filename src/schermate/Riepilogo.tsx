@@ -3,13 +3,15 @@ import { nomeEsercizio, useStato } from '../store';
 import { recordNuovi } from '../analisi';
 import { durata, kg, num, plurale, serieFatte, tonnellate, volumeAllenamento } from '../util';
 import { Icona } from '../componenti/Icona';
+import { lanciaCoriandoli } from '../componenti/Coriandoli';
 
 export function Riepilogo({ id, onFatto }: { id: string; onFatto: () => void }) {
   const { allenamenti, esercizi } = useStato();
   const a = allenamenti.find((x) => x.id === id);
+  const record = a ? recordNuovi(a, allenamenti, esercizi) : [];
   useEffect(() => { if (!a) onFatto(); }, [a, onFatto]);
+  useEffect(() => { const t = setTimeout(() => lanciaCoriandoli(record.length ? 1 : 0.45), 350); return () => clearTimeout(t); }, [record.length]);
   if (!a) return null;
-  const record = recordNuovi(a, allenamenti, esercizi);
   const numero = allenamenti.filter((x) => x.fine && x.inizio <= a.inizio).length;
 
   return (

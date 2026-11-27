@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import * as db from './db';
-import { ESERCIZI_BASE, SCHEDE_ESEMPIO } from './base';
-import type { Allenamento, Backup, Esercizio, Foto, Impostazioni, Misura, Scheda, VoceAllenamento } from './tipi';
+import { ESERCIZI_BASE, PROGRAMMA_UPPER_LOWER, SCHEDE_ESEMPIO } from './base';
+import type { Allenamento, Backup, Esercizio, Foto, Impostazioni, Misura, Scheda, Traguardo, VoceAllenamento } from './tipi';
 import { uid } from './util';
 
 export interface Stato {
@@ -11,13 +11,14 @@ export interface Stato {
   allenamenti: Allenamento[];
   corpo: Misura[];
   impostazioni: Impostazioni;
+  traguardi: Traguardo[];
   avviso: { testo: string; errore?: boolean; n: number } | null;
 }
 
 const IMPOSTAZIONI: Impostazioni = { id: 'impostazioni', recupero: 90, suono: true, schermoAcceso: true };
 
 let stato: Stato = {
-  pronto: false, esercizi: [], schede: [], allenamenti: [], corpo: [], impostazioni: IMPOSTAZIONI, avviso: null,
+  pronto: false, esercizi: [], schede: [], allenamenti: [], corpo: [], impostazioni: IMPOSTAZIONI, traguardi: [], avviso: null,
 };
 const ascoltatori = new Set<() => void>();
 
@@ -51,18 +52,18 @@ const perData = (a: Allenamento, b: Allenamento) => b.inizio - a.inizio;
 
 export async function carica() {
   try {
-    const [esercizi, schede, allenamenti, corpo, imp] = await Promise.all([
+    const [esercizi, schede, allenamenti, corpo, imp, traguardi] = await Promise.all([
       db.tutti<Esercizio>('esercizi'),
       db.tutti<Scheda>('schede'),
       db.tutti<Allenamento>('allenamenti'),
       db.tutti<Misura>('corpo'),
       db.tutti<Impostazioni>('impostazioni'),
+      db.tutti<Traguardo>('traguardi'),
     ]);
-    let eser = esercizi;
-    if (eser.length === 0) {
-      eser = ESERCIZI_BASE;
-      await Promise.all(eser.map((e) => db.salva('esercizi', e)));
-    }
+    // Aggiunge gli esercizi di base che mancano (anche quelli arrivati con un aggiornamento).
+    const mancanti = ESERCIZI_BASE.filter((b) => !esercizi.some((e) => e.id === b.id));
+    const eser = [...esercizi, ...mancanti];
+    await Promise.all(mancanti.map((e) => db.salva('esercizi', e)));
     aggiorna({
       pronto: true,
       esercizi: eser,
@@ -70,6 +71,7 @@ export async function carica() {
       allenamenti: allenamenti.sort(perData),
       corpo: corpo.sort((a, b) => b.data.localeCompare(a.data)),
       impostazioni: { ...IMPOSTAZIONI, ...imp[0] },
+      traguardi: traguardi.sort((a, b) => a.creato - b.creato),
     });
     // Chiede a Safari di non cancellare i dati quando manca spazio.
     navigator.storage?.persist?.().catch(() => {});
@@ -116,6 +118,25 @@ export function caricaEsempio() {
   }
 }
 
+/** Carica il programma Upper/Lower e toglie le schede d'esempio Push/Pull/Legs. */
+export function caricaProgramma() {
+  for (const s of stato.schede.filter((x) => x.id.startsWith('esempio-'))) eliminaScheda(s.id);
+  PROGRAMMA_UPPER_LOWER.forEach((s, i) => {
+    if (!stato.schede.some((x) => x.id === s.id)) salvaScheda({ ...s, ordine: i });
+  });
+}
+
+// ── Traguardi ──
+export function salvaTraguardo(t: Traguardo) {
+  const esiste = stato.traguardi.some((x) => x.id === t.id);
+  aggiorna({ traguardi: esiste ? stato.traguardi.map((x) => (x.id === t.id ? t : x)) : [...stato.traguardi, t] });
+  scrivi(db.salva('traguardi', t));
+}
+export function eliminaTraguardo(id: string) {
+  aggiorna({ traguardi: stato.traguardi.filter((x) => x.id !== id) });
+  scrivi(db.elimina('traguardi', id));
+}
+
 // ── Allenamenti ──
 export const allenamentoAttivo = () => stato.allenamenti.find((a) => !a.fine);
 
@@ -124,11 +145,14 @@ export function iniziaAllenamento(da?: Scheda | Allenamento): Allenamento {
   if (da && 'ordine' in da) {
     voci = da.voci.map((v) => ({
       id: uid(), esercizioId: v.esercizioId, recupero: v.recupero, obiettivo: v.ripetizioni,
+      ...(v.riscaldamento ? { riscaldamento: v.riscaldamento } : {}),
+      ...(v.nota ? { nota: v.nota } : {}),
       serie: Array.from({ length: Math.max(1, v.serie) }, () => ({ kg: null, reps: null, fatta: false })),
     }));
   } else if (da) {
     voci = da.voci.map((v) => ({
       id: uid(), esercizioId: v.esercizioId, recupero: v.recupero, obiettivo: v.obiettivo,
+      riscaldamento: v.riscaldamento, nota: v.nota,
       serie: v.serie.map(() => ({ kg: null, reps: null, fatta: false })),
     }));
   }
@@ -178,7 +202,7 @@ export async function creaBackup(): Promise<Backup> {
   return {
     app: 'palestra', versione: 1, creato: Date.now(),
     esercizi: stato.esercizi, schede: stato.schede, allenamenti: stato.allenamenti,
-    corpo: stato.corpo, foto, impostazioni: [stato.impostazioni],
+    corpo: stato.corpo, foto, impostazioni: [stato.impostazioni], traguardi: stato.traguardi,
   };
 }
 
@@ -189,18 +213,19 @@ export function controllaBackup(x: unknown): Backup {
     if (!Array.isArray(b[c])) throw new Error(`Nel backup manca «${c}».`);
     if (!(b[c] as { id?: unknown }[]).every((v) => v && typeof v.id === 'string')) throw new Error(`Dati non validi in «${c}».`);
   }
+  if (b.traguardi != null && !Array.isArray(b.traguardi)) throw new Error('Dati non validi in «traguardi».');
   return b as Backup;
 }
 
 export async function ripristina(b: Backup) {
   await db.sostituisci({
     esercizi: b.esercizi, schede: b.schede, allenamenti: b.allenamenti,
-    corpo: b.corpo, foto: b.foto, impostazioni: b.impostazioni,
+    corpo: b.corpo, foto: b.foto, impostazioni: b.impostazioni, traguardi: b.traguardi ?? [],
   });
   await carica();
 }
 
 export async function cancellaTutto() {
-  await db.sostituisci({ esercizi: [], schede: [], allenamenti: [], corpo: [], foto: [], impostazioni: [] });
+  await db.sostituisci({ esercizi: [], schede: [], allenamenti: [], corpo: [], foto: [], impostazioni: [], traguardi: [] });
   await carica();
 }

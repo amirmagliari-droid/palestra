@@ -8,34 +8,38 @@ import { CampoNumero } from '../componenti/CampoNumero';
 import { Conferma, Foglio } from '../componenti/Foglio';
 import { GraficoLinea } from '../componenti/Grafico';
 import { Icona } from '../componenti/Icona';
+import { analizza, MISURE_CORPO } from '../fisico';
+import { Fisico } from './Fisico';
 
-type Vista = 'misure' | 'cibo' | 'foto';
-const MISURE: { chiave: keyof Misura; nome: string }[] = [
-  { chiave: 'vita', nome: 'Vita' },
-  { chiave: 'petto', nome: 'Petto' },
-  { chiave: 'braccio', nome: 'Braccio' },
-  { chiave: 'coscia', nome: 'Coscia' },
-  { chiave: 'fianchi', nome: 'Fianchi' },
-];
+type Vista = 'analisi' | 'misure' | 'cibo' | 'foto';
+const MISURE: { chiave: keyof Misura; nome: string; aiuto?: string }[] = MISURE_CORPO;
 
 export function Corpo() {
-  const [vista, setVista] = useState<Vista>('misure');
+  const [vista, setVista] = useState<Vista>('analisi');
+  const [registra, setRegistra] = useState(false);
+  const { corpo } = useStato();
   return (
     <div className="schermata">
       <header className="testata">
         <div>
-          <small className="sopratitolo">Peso, misure, alimentazione</small>
+          <small className="sopratitolo">Analisi, misure, alimentazione</small>
           <h1>Corpo</h1>
         </div>
       </header>
       <div className="segmenti" role="tablist">
-        <button className={vista === 'misure' ? 'attivo' : ''} onClick={() => setVista('misure')}>Peso e misure</button>
-        <button className={vista === 'cibo' ? 'attivo' : ''} onClick={() => setVista('cibo')}>Cibo</button>
-        <button className={vista === 'foto' ? 'attivo' : ''} onClick={() => setVista('foto')}>Foto</button>
+        {(['analisi', 'misure', 'cibo', 'foto'] as Vista[]).map((v) => (
+          <button key={v} className={vista === v ? 'attivo' : ''} onClick={() => setVista(v)}>
+            {{ analisi: 'Analisi', misure: 'Misure', cibo: 'Cibo', foto: 'Foto' }[v]}
+          </button>
+        ))}
       </div>
-      {vista === 'misure' && <PesoMisure />}
-      {vista === 'cibo' && <Cibo />}
-      {vista === 'foto' && <Fotografie />}
+      <div key={vista} className="vista-entra">
+        {vista === 'analisi' && <Fisico onMisure={() => setRegistra(true)} />}
+        {vista === 'misure' && <PesoMisure />}
+        {vista === 'cibo' && <Cibo />}
+        {vista === 'foto' && <Fotografie />}
+      </div>
+      {registra && <EditorMisura iniziale={corpo.find((m) => m.id === oggiISO()) ?? { id: oggiISO(), data: oggiISO() }} onChiudi={() => setRegistra(false)} />}
     </div>
   );
 }
@@ -76,7 +80,7 @@ function PesoMisure() {
       {conMisure.length > 0 && (
         <section className="blocco">
           <h2 className="titolo-sezione">Misure (cm)</h2>
-          <div className="tabella-misure">
+          <div className="tabella-misure scorre">
             <div className="riga-misure intestazione"><span /> {MISURE.map((m) => <span key={m.chiave}>{m.nome}</span>)}</div>
             {conMisure.slice(0, 8).map((m) => (
               <button key={m.id} className="riga-misure" onClick={() => setModifica(m)}>
@@ -150,14 +154,18 @@ function EditorMisura({ iniziale, onChiudi }: { iniziale: Misura; onChiudi: () =
         <CampoNumero valore={m.peso} onCambia={(n) => imposta('peso', n)} segnaposto="es. 75,4" />
       </label>
       <p className="etichetta-sezione">Misure in cm (facoltative)</p>
+      <p className="nota-tenue">Al mattino, prima di allenarti, metro aderente ma senza stringere. Tocca il nome per sapere dove misurare.</p>
       <div className="griglia-campi">
         {MISURE.map((x) => (
-          <label key={x.chiave} className="campo-etichettato">
+          <label key={x.chiave} className="campo-etichettato" title={x.aiuto}>
             <span>{x.nome}</span>
             <CampoNumero valore={m[x.chiave] as number | undefined} onCambia={(n) => imposta(x.chiave, n)} />
+            {x.aiuto && <small className="aiuto-misura">{x.aiuto}</small>}
           </label>
         ))}
       </div>
+      <label className="campo-etichettato"><span>Grasso corporeo % (se lo conosci: plicometro, bilancia…)</span>
+        <CampoNumero valore={m.bf} onCambia={(n) => imposta('bf', n)} /></label>
       <p className="etichetta-sezione">Alimentazione del giorno (facoltativa)</p>
       <div className="griglia-campi">
         <label className="campo-etichettato"><span>Calorie</span>
@@ -178,8 +186,10 @@ function Cibo() {
   const [kcal, setKcal] = useState<number | null>(null);
   const [prot, setProt] = useState<number | null>(null);
   const oggi = corpo.find((m) => m.id === oggiISO());
-  const obK = impostazioni.obiettivoKcal;
-  const obP = impostazioni.obiettivoProteine;
+  const an = useMemo(() => analizza(impostazioni.profilo, corpo), [impostazioni.profilo, corpo]);
+  const auto = (impostazioni.nutrizioneAuto ?? true) && an.kcal != null;
+  const obK = auto ? an.kcal : impostazioni.obiettivoKcal;
+  const obP = auto ? an.proteine : impostazioni.obiettivoProteine;
   const ultimi = corpo.filter((m) => m.kcal || m.proteine).slice(0, 14);
 
   const aggiungi = () => {
@@ -211,7 +221,8 @@ function Cibo() {
           <Anello valore={oggi?.kcal ?? 0} obiettivo={obK} nome="Calorie" unita="kcal" />
           <Anello valore={oggi?.proteine ?? 0} obiettivo={obP} nome="Proteine" unita="g" />
         </div>
-        {(!obK || !obP) && <p className="nota-tenue centrato">Imposta gli obiettivi giornalieri nelle impostazioni (⚙︎ in Oggi).</p>}
+        {auto && <p className="nota-tenue centrato">Obiettivi calcolati dal tuo profilo per crescere pulito.</p>}
+        {(!obK || !obP) && <p className="nota-tenue centrato">Compila il profilo in «Analisi» e calcolo io calorie e proteine.</p>}
         <p className="etichetta-sezione">Aggiungi un pasto</p>
         <div className="riga-pasto">
           <CampoNumero intero valore={kcal} onCambia={setKcal} segnaposto="kcal" etichetta="Calorie del pasto" />

@@ -2,19 +2,22 @@ import type { Esercizio, Gruppo, Scheda } from './tipi';
 
 // Esercizi di partenza. Gli id sono fissi così le schede d'esempio li trovano.
 const ELENCO: [string, string, Gruppo, boolean?][] = [
+  ['panca-inclinata-mp', 'Panca inclinata al multipower', 'Petto'],
   ['panca-piana', 'Panca piana bilanciere', 'Petto'],
   ['panca-inclinata-manubri', 'Panca inclinata manubri', 'Petto'],
   ['panca-manubri', 'Panca piana manubri', 'Petto'],
-  ['croci-cavi', 'Croci ai cavi', 'Petto'],
+  ['croci-cavi', 'Croci ai cavi (dall\'alto)', 'Petto'],
   ['chest-press', 'Chest press', 'Petto'],
   ['dip', 'Dip alle parallele', 'Petto', true],
   ['piegamenti', 'Piegamenti', 'Petto', true],
   ['trazioni', 'Trazioni alla sbarra', 'Schiena', true],
   ['lat-machine', 'Lat machine', 'Schiena'],
+  ['rematore-petto-appoggio', 'Rematore con petto in appoggio', 'Schiena'],
   ['rematore-bilanciere', 'Rematore bilanciere', 'Schiena'],
   ['rematore-manubrio', 'Rematore manubrio', 'Schiena'],
   ['pulley', 'Pulley basso', 'Schiena'],
   ['stacco', 'Stacco da terra', 'Schiena'],
+  ['military-mp', 'Military press seduto al multipower', 'Spalle'],
   ['lento-avanti', 'Lento avanti', 'Spalle'],
   ['shoulder-press-manubri', 'Shoulder press manubri', 'Spalle'],
   ['alzate-laterali', 'Alzate laterali', 'Spalle'],
@@ -24,17 +27,21 @@ const ELENCO: [string, string, Gruppo, boolean?][] = [
   ['curl-manubri', 'Curl manubri', 'Bicipiti'],
   ['curl-martello', 'Curl a martello', 'Bicipiti'],
   ['curl-cavi', 'Curl ai cavi', 'Bicipiti'],
-  ['pushdown', 'Push down ai cavi', 'Tricipiti'],
+  ['pushdown-corda', 'Push down con corda', 'Tricipiti'],
+  ['pushdown', 'Push down con barra', 'Tricipiti'],
   ['french-press', 'French press', 'Tricipiti'],
-  ['estensioni-testa', 'Estensioni sopra la testa', 'Tricipiti'],
+  ['estensioni-testa', 'Estensioni sopra la testa al cavo', 'Tricipiti'],
+  ['hack-squat', 'Hack squat', 'Gambe'],
   ['squat', 'Squat bilanciere', 'Gambe'],
   ['pressa', 'Pressa', 'Gambe'],
   ['affondi', 'Affondi', 'Gambe'],
   ['bulgarian', 'Bulgarian split squat', 'Gambe'],
   ['leg-extension', 'Leg extension', 'Gambe'],
-  ['leg-curl', 'Leg curl', 'Gambe'],
+  ['leg-curl-seduto', 'Leg curl seduto', 'Gambe'],
+  ['leg-curl', 'Leg curl sdraiato', 'Gambe'],
   ['stacco-rumeno', 'Stacco rumeno', 'Gambe'],
   ['calf', 'Calf raise in piedi', 'Gambe'],
+  ['calf-seduto', 'Calf seduto', 'Gambe'],
   ['hip-thrust', 'Hip thrust', 'Glutei'],
   ['abductor', 'Abductor machine', 'Glutei'],
   ['crunch', 'Crunch', 'Addome', true],
@@ -49,11 +56,59 @@ export const ESERCIZI_BASE: Esercizio[] = ELENCO.map(([id, nome, gruppo, corpoLi
   id, nome, gruppo, ...(corpoLibero ? { corpoLibero } : {}),
 }));
 
-type VoceBreve = [string, number, string, number];
+type VoceBreve = [string, number, string, number, number?, string?];
 const scheda = (id: string, nome: string, ordine: number, voci: VoceBreve[]): Scheda => ({
   id, nome, ordine,
-  voci: voci.map(([esercizioId, serie, ripetizioni, recupero]) => ({ esercizioId, serie, ripetizioni, recupero })),
+  voci: voci.map(([esercizioId, serie, ripetizioni, recupero, riscaldamento, nota]) => ({
+    esercizioId, serie, ripetizioni, recupero,
+    ...(riscaldamento ? { riscaldamento } : {}),
+    ...(nota ? { nota } : {}),
+  })),
 });
+
+/**
+ * Programma Upper/Lower su 4 giorni, costruito sul tuo modo di allenarti:
+ * 2 serie allenanti pesanti a cedimento (o a 1 ripetizione dal cedimento), 6-8 ripetizioni,
+ * 1:30-2:00 di recupero, 1-2 serie di riscaldamento sul primo esercizio di ogni muscolo.
+ */
+export const PROGRAMMA_UPPER_LOWER: Scheda[] = [
+  scheda('ul-upper-a', 'Upper A · petto e schiena', 0, [
+    ['panca-inclinata-mp', 2, '6-8', 120, 2, 'Panca a 30°'],
+    ['croci-cavi', 2, '8-10', 90, 0, 'Cavi dall\'alto verso il basso'],
+    ['lat-machine', 2, '6-8', 120, 2, 'Presa larga'],
+    ['rematore-petto-appoggio', 2, '6-8', 120, 0, 'Gomiti verso i fianchi'],
+    ['military-mp', 2, '6-8', 120, 1],
+    ['alzate-laterali', 2, '8-12', 90],
+    ['curl-manubri', 2, '6-8', 90, 1],
+    ['pushdown-corda', 2, '8-10', 90, 1, 'Corda o barra: come ti senti'],
+  ]),
+  scheda('ul-lower-a', 'Lower A · quadricipiti', 1, [
+    ['hack-squat', 2, '6-8', 150, 2],
+    ['stacco-rumeno', 2, '6-8', 150, 1],
+    ['leg-extension', 2, '8-10', 90],
+    ['leg-curl-seduto', 2, '8-10', 90],
+    ['calf', 2, '8-12', 90, 1],
+    ['crunch-cavi', 2, '8-12', 90],
+  ]),
+  scheda('ul-upper-b', 'Upper B · spalle e braccia', 2, [
+    ['military-mp', 2, '6-8', 120, 2],
+    ['panca-inclinata-mp', 2, '6-8', 120, 1],
+    ['lat-machine', 2, '6-8', 120, 2, 'Presa stretta o neutra'],
+    ['rematore-petto-appoggio', 2, '6-8', 120],
+    ['alzate-laterali', 2, '8-12', 90],
+    ['croci-cavi', 2, '8-10', 90],
+    ['curl-martello', 2, '6-8', 90, 1],
+    ['estensioni-testa', 2, '8-10', 90, 1, 'Al posto di un push down: braccio sopra la testa'],
+  ]),
+  scheda('ul-lower-b', 'Lower B · femorali e glutei', 3, [
+    ['stacco-rumeno', 2, '6-8', 150, 2],
+    ['pressa', 2, '8-10', 150, 1],
+    ['leg-curl-seduto', 2, '8-10', 90],
+    ['bulgarian', 2, '8-10', 120, 0, 'Ripetizioni per gamba'],
+    ['calf-seduto', 2, '10-15', 90],
+    ['leg-raise', 2, '8-12', 90],
+  ]),
+];
 
 export const SCHEDE_ESEMPIO: Scheda[] = [
   scheda('esempio-push', 'Push · petto, spalle, tricipiti', 0, [
