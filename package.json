@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "icone": "node scripts/icone.mjs",
-    "pubblica": "sh scripts/pubblica.sh"
+    "pubblica": "sh scripts/pubblica.sh",
+    "app": "bash app-mac/build.sh"
   },
   "dependencies": {
     "react": "^19.3.1",

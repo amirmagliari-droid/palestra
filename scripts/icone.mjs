@@ -66,6 +66,41 @@ function png(dim) {
   ]);
 }
 
+// Icona per il Mac: quadrato arrotondato con margine trasparente (griglia Apple 824/1024).
+function pngMac() {
+  const dim = 1024, campioni = 4, M = 100, L = 824, R = 185;
+  const righe = Buffer.alloc(dim * (dim * 4 + 1));
+  const inFondo = (x, y) => {
+    const qx = Math.max(Math.abs(x - 512) - (L / 2 - R), 0);
+    const qy = Math.max(Math.abs(y - 512) - (L / 2 - R), 0);
+    return qx * qx + qy * qy <= R * R;
+  };
+  for (let y = 0; y < dim; y++) {
+    righe[y * (dim * 4 + 1)] = 0;
+    for (let x = 0; x < dim; x++) {
+      let fondo = 0, accento = 0;
+      for (let sy = 0; sy < campioni; sy++) for (let sx = 0; sx < campioni; sx++) {
+        const px = x + (sx + 0.5) / campioni, py = y + (sy + 0.5) / campioni;
+        if (!inFondo(px, py)) continue;
+        fondo++;
+        if (dentro(((px - M) / L) * 512, ((py - M) / L) * 512)) accento++;
+      }
+      const o = y * (dim * 4 + 1) + 1 + x * 4;
+      const a = accento / Math.max(fondo, 1);
+      for (let i = 0; i < 3; i++) righe[o + i] = Math.round(SFONDO[i] * (1 - a) + ACCENTO[i] * a);
+      righe[o + 3] = Math.round((fondo / (campioni * campioni)) * 255);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(dim, 0); ihdr.writeUInt32BE(dim, 4);
+  ihdr[8] = 8; ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    blocco('IHDR', ihdr), blocco('IDAT', deflateSync(righe)), blocco('IEND', Buffer.alloc(0)),
+  ]);
+}
+writeFileSync('app-mac/icona-1024.png', pngMac());
+
 for (const d of [180, 192, 512]) writeFileSync(`public/icona-${d}.png`, png(d));
 const rett = FORME.map(([x, y, w, h, r]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`).join('');
 writeFileSync('public/icona.svg',
