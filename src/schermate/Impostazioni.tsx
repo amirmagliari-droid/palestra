@@ -108,7 +108,7 @@ export function Impostazioni({ onChiudi }: { onChiudi: () => void }) {
 
       <p className="etichetta-sezione">Zona pericolosa</p>
       <button className="tasto largo pericolo-contorno" onClick={() => setCancella(1)}>Cancella tutti i dati</button>
-      <p className="nota-tenue centrato piccolo">Palestra · {plurale(allenamenti.filter((a) => a.fine).length, 'allenamento', 'allenamenti')} salvati</p>
+      <p className="nota-tenue centrato piccolo">Palestra · {plurale(allenamenti.filter((a) => a.fine).length, 'allenamento', 'allenamenti')} salvati<br />Versione {__VERSIONE__}</p>
 
       {elenco && (
         <Foglio titolo="Esercizi" onChiudi={() => setElenco(false)} alto>

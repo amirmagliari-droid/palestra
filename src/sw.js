@@ -3,7 +3,12 @@ const CACHE = 'palestra-__VERSIONE__';
 const FILE = __FILE__;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILE)).then(() => self.skipWaiting()));
+  // cache: 'reload' scavalca la cache HTTP del browser: senza, una versione nuova potrebbe salvare la pagina vecchia.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(FILE.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {

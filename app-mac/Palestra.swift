@@ -5,12 +5,26 @@ import WebKit
 
 let indirizzo = URL(string: "https://amirmagliari-droid.github.io/palestra/")!
 
+/// Registro in ~/Library/Logs/Palestra/stato.log: quale versione mostra la finestra, errori di caricamento.
+func registra(_ testo: String) {
+  let cartella = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Palestra", isDirectory: true)
+  try? FileManager.default.createDirectory(at: cartella, withIntermediateDirectories: true)
+  let file = cartella.appendingPathComponent("stato.log")
+  let riga = "\(ISO8601DateFormatter().string(from: Date())) \(testo)\n"
+  if let h = try? FileHandle(forWritingTo: file) {
+    h.seekToEndOfFile(); h.write(riga.data(using: .utf8)!); try? h.close()
+  } else {
+    try? riga.write(to: file, atomically: true, encoding: .utf8)
+  }
+}
+
 final class Controllore: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
   var finestra: NSWindow!
   var web: WKWebView!
   var errore: NSTextField?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    registra("avvio app \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")")
     costruisciMenu()
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .default()
@@ -50,7 +64,25 @@ final class Controllore: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
   // Senza rete: messaggio chiaro invece di una finestra vuota.
   func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    registra("errore di caricamento: \(error.localizedDescription)")
     mostraErrore()
+  }
+
+  // Dopo il caricamento annota quale versione dell'app è sullo schermo.
+  func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak webView] in
+      let js = "JSON.stringify({versione: window.__palestraVersione || 'vecchia (senza numero)', titolo: (document.querySelector('h1')||{}).textContent || null, grafica3: !!document.querySelector('.settimana, .eroe-allenamento, .testata-allenamento'), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller)})"
+      webView?.evaluateJavaScript(js) { r, e in registra("mostrata: \((r as? String) ?? e?.localizedDescription ?? "?")") }
+    }
+  }
+
+  /// Svuota solo la memoria della pagina (cache e service worker) e ricarica: allenamenti e misure restano.
+  @objc func aggiornaForzato() {
+    let tipi: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache, WKWebsiteDataTypeServiceWorkerRegistrations]
+    WKWebsiteDataStore.default().removeData(ofTypes: tipi, modifiedSince: .distantPast) { [weak self] in
+      registra("aggiornamento forzato: cache svuotata")
+      self?.carica()
+    }
   }
   func mostraErrore() {
     guard errore == nil else { return }
@@ -139,6 +171,9 @@ final class Controllore: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     let ricarica = NSMenuItem(title: "Ricarica", action: #selector(carica), keyEquivalent: "r")
     ricarica.target = self
     menuVista.addItem(ricarica)
+    let aggiorna = NSMenuItem(title: "Aggiorna all'ultima versione", action: #selector(aggiornaForzato), keyEquivalent: "R")
+    aggiorna.target = self
+    menuVista.addItem(aggiorna)
     vista.submenu = menuVista
 
     let finestre = NSMenuItem(); principale.addItem(finestre)

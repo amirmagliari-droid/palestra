@@ -2,6 +2,11 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { execSync } from 'node:child_process';
+
+// Versione mostrata nell'app (commit + data della build): serve a capire quale versione si sta guardando.
+const commit = (() => { try { return execSync('git rev-parse --short HEAD').toString().trim(); } catch { return 'locale'; } })();
+const VERSIONE = `${commit} · ${new Date().toISOString().slice(0, 19).replace('T', ' ')}`;
 
 // Scrive sw.js con l'elenco dei file della build, così l'app funziona offline dal primo avvio.
 function serviceWorker(): Plugin {
@@ -23,5 +28,6 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: { __VERSIONE__: JSON.stringify(VERSIONE) },
   plugins: [react(), serviceWorker()],
 });
