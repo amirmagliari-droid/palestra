@@ -6,7 +6,7 @@ import './stile.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.hash === '#galleria' ? <Galleria /> : <App />}
+    {location.hash.startsWith('#galleria') ? <Galleria /> : <App />}
   </StrictMode>,
 );
 

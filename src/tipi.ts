@@ -20,6 +20,8 @@ export interface VoceScheda {
   riscaldamento?: number;
   /** Indicazione breve (es. "cavi dall'alto verso il basso"). */
   nota?: string;
+  /** Carico di lavoro attuale (kg); serve finché non ci sono allenamenti salvati. */
+  kg?: number;
 }
 
 export interface Scheda {
@@ -43,6 +45,9 @@ export interface VoceAllenamento {
   obiettivo?: string;
   riscaldamento?: number;
   nota?: string;
+  kg?: number;
+  /** Serie di riscaldamento già fatte. */
+  riscFatte?: boolean[];
 }
 
 export interface Allenamento {

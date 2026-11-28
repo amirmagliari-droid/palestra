@@ -12,6 +12,22 @@ import { FoglioEsecuzione, Miniatura } from '../componenti/Esecuzione';
 
 const RECUPERI = [30, 45, 60, 90, 120, 150, 180, 240];
 
+function cronometro(ms: number): string {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  const due = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${due(m)}:${due(s)}` : `${due(m)}:${due(s)}`;
+}
+
+/** Arrotonda come i pesi veri: mezzo chilo sotto i 15 kg, 2,5 kg sopra. */
+const carico = (x: number) => (x <= 15 ? Math.round(x * 2) / 2 : Math.round(x / 2.5) * 2.5);
+
+/** Serie di riscaldamento in kg veri, calcolate dal carico di lavoro. */
+function serieRiscaldamento(n: number, kgLavoro: number): { kg: number; reps: number }[] {
+  const schema: [number, number][] = n >= 2 ? [[0.5, 8], [0.75, 4]] : [[0.6, 6]];
+  return schema.map(([p, reps]) => ({ kg: Math.max(0, carico(kgLavoro * p)), reps }));
+}
+
 /** Tiene lo schermo acceso durante l'allenamento (dove iOS lo permette). */
 function useSchermoAcceso(attivo: boolean) {
   useEffect(() => {
@@ -47,7 +63,7 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
 
   useSchermoAcceso(impostazioni.schermoAcceso);
   useEffect(() => {
-    const t = window.setInterval(() => setOra((n) => n + 1), 20000);
+    const t = window.setInterval(() => setOra((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, []);
   useEffect(() => { if (!a) onChiudi(); }, [a, onChiudi]);
@@ -90,11 +106,16 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
         <button className="tasto-icona" onClick={onChiudi} aria-label="Riduci"><Icona nome="giu" /></button>
         <div className="titolo-allenamento">
           <strong>{a.nome}</strong>
-          <small><Icona nome="orologio" dim={13} /> {durata(Date.now() - a.inizio)} · {fatte}/{totali} serie</small>
+          <small><span className="cronometro">{cronometro(Date.now() - a.inizio)}</span> · {fatte}/{totali} serie</small>
         </div>
         <button className="tasto primario piccolo" onClick={() => setTermina(true)}>Fine</button>
+        <div className="avanzamento-voci" aria-hidden="true">
+          {a.voci.map((v) => {
+            const q = v.serie.length ? v.serie.filter((x) => x.fatta).length / v.serie.length : 0;
+            return <span key={v.id} className={q >= 1 ? 'piena' : ''}><i style={{ width: `${q * 100}%` }} /></span>;
+          })}
+        </div>
       </header>
-      <div className="avanzamento"><span style={{ width: `${totali ? (fatte / totali) * 100 : 0}%` }} /></div>
 
       <div className="contenuto">
         {a.voci.length === 0 && (
@@ -179,13 +200,6 @@ function suggerimento(obiettivo: string | undefined, prima: Serie[] | undefined,
   return `L'ultima volta hai chiuso tutte le serie a ${alto}+: prova ${kg(maxKg + 2.5)} kg.`;
 }
 
-/** Serie di riscaldamento con i kg calcolati dalla prima serie dell'ultima volta. */
-function riscaldamento(n: number, kgLavoro: number | null | undefined): string {
-  const schema = n >= 2 ? [[0.5, 8], [0.75, 4]] : [[0.6, 6]];
-  if (!kgLavoro) return schema.map(([p, r]) => `${Math.round(p * 100)}% × ${r}`).join(' · ');
-  return schema.map(([p, r]) => `${kg(Math.max(0, Math.round((kgLavoro * p) / 2.5) * 2.5))} kg × ${r}`).join(' · ');
-}
-
 function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEsecuzione }: {
   voce: VoceAllenamento;
   esercizio: Esercizio | undefined;
@@ -201,6 +215,20 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEse
     [voce.esercizioId, allenamenti.filter((x) => x.fine).length]);
   const consiglio = suggerimento(voce.obiettivo, prima?.serie, esercizio?.corpoLibero);
   const libero = esercizio?.corpoLibero;
+  // Carico di lavoro: quello scritto nella prima serie, poi l'ultima volta, poi quello della scheda.
+  const lavoro = voce.serie[0]?.kg ?? prima?.serie[0]?.kg ?? voce.kg ?? null;
+  const riscaldi = voce.riscaldamento && lavoro ? serieRiscaldamento(voce.riscaldamento, lavoro) : [];
+  const completa = voce.serie.length > 0 && voce.serie.every((x) => x.fatta);
+  const perLato = /per lato/.test(voce.nota ?? '');
+  const spuntaRiscaldo = (i: number) => {
+    sbloccaAudio();
+    vibra(15);
+    onCambia((v) => {
+      const f = [...(v.riscFatte ?? [])];
+      f[i] = !f[i];
+      return { ...v, riscFatte: f };
+    });
+  };
 
   const cambiaSerie = (i: number, parte: Partial<Serie>) =>
     onCambia((v) => ({ ...v, serie: v.serie.map((s, j) => (j === i ? { ...s, ...parte } : s)) }));
@@ -212,7 +240,7 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEse
     const p = prima?.serie[i] ?? prima?.serie[prima.serie.length - 1];
     // Valori della serie sopra o, se mancano, quelli dell'ultima volta.
     const sopra = voce.serie.slice(0, i).reverse().find((x) => x.fatta);
-    const kgFinale = s.kg ?? sopra?.kg ?? p?.kg ?? (libero ? 0 : null);
+    const kgFinale = s.kg ?? sopra?.kg ?? p?.kg ?? voce.kg ?? (libero ? 0 : null);
     const repsFinale = s.reps ?? sopra?.reps ?? p?.reps ?? null;
     if (repsFinale == null || repsFinale <= 0) { avvisa('Scrivi quante ripetizioni hai fatto'); return; }
     if (kgFinale == null) { avvisa('Scrivi i kg'); return; }
@@ -224,37 +252,54 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEse
   };
 
   return (
-    <section className="voce">
+    <section className={`voce${completa ? ' completa' : ''}`}>
       <header className="voce-testa">
         <button className="voce-omino" onClick={onEsecuzione} aria-label="Guarda come si esegue">
           <Miniatura esercizioId={voce.esercizioId} />
           <span className="play-mini"><Icona nome="play" dim={10} /></span>
         </button>
-        <div>
+        <div className="voce-titolo">
           <h3 onClick={onEsecuzione}>{esercizio?.nome ?? 'Esercizio eliminato'}</h3>
-          <small>
-            {esercizio?.gruppo}
-            {voce.obiettivo && <> · obiettivo {voce.obiettivo}</>}
-            {' · '}<Icona nome="orologio" dim={12} /> {orologio(voce.recupero)}
-            {prima && <> · ultima volta {quantoFa(prima.data)}</>}
-          </small>
+          <div className="voce-chip">
+            {voce.obiettivo && <span>{voce.obiettivo} rip</span>}
+            <span><Icona nome="orologio" dim={11} /> {orologio(voce.recupero)}</span>
+            {voce.kg != null && <span className="accento">{kg(voce.kg)} kg{perLato ? ' per lato' : ''}</span>}
+            {prima && <span className="tenue">{quantoFa(prima.data)}</span>}
+          </div>
         </div>
-        <button className="tasto-icona" onClick={onMenu} aria-label="Opzioni esercizio"><Icona nome="altro" /></button>
+        <button className="tasto-icona piccolo menu" onClick={onMenu} aria-label="Opzioni esercizio"><Icona nome="altro" /></button>
+        {completa && <span className="bollino-fatto"><Icona nome="spunta" dim={14} spessore={3} /></span>}
       </header>
-      {voce.nota && <p className="nota-voce">{voce.nota}</p>}
-      {!!voce.riscaldamento && !voce.serie.some((x) => x.fatta) && (
-        <p className="riscaldamento"><Icona nome="fiamma" dim={14} /> Riscaldamento: {riscaldamento(voce.riscaldamento, prima?.serie[0]?.kg)}</p>
-      )}
+      {voce.nota && !perLato && <p className="nota-voce">{voce.nota}</p>}
+      {voce.nota && perLato && voce.nota.replace(/\s*·?\s*kg per lato/, '') && <p className="nota-voce">{voce.nota.replace(/\s*·?\s*kg per lato/, '')}</p>}
       {consiglio && <p className="consiglio">{consiglio}</p>}
+      {!!voce.riscaldamento && !lavoro && (
+        <p className="riscaldamento"><Icona nome="fiamma" dim={14} /> Scrivi i kg della prima serie: ti calcolo io le serie di riscaldamento.</p>
+      )}
 
       <div className="tabella-serie">
         <div className="riga-serie intestazione">
           <span>Serie</span><span>Prima</span><span>{libero ? '+kg' : 'kg'}</span><span>Ripet.</span><span />
         </div>
+        {riscaldi.map((r, i) => {
+          const fatto = !!voce.riscFatte?.[i];
+          return (
+            <div key={`r${i}`} className={`riga-serie riscaldo${fatto ? ' fatta' : ''}`}>
+              <span className="numero-serie r">R{riscaldi.length > 1 ? i + 1 : ''}</span>
+              <span className="prima">riscaldo</span>
+              <span className="valore-fisso">{kg(r.kg)}</span>
+              <span className="valore-fisso">{r.reps}</span>
+              <button className={`spunta riscaldo${fatto ? ' attiva' : ''}`} onClick={() => spuntaRiscaldo(i)}
+                aria-label={`Riscaldamento ${i + 1}: ${kg(r.kg)} kg per ${r.reps}`}>
+                <Icona nome="spunta" dim={17} spessore={2.6} />
+              </button>
+            </div>
+          );
+        })}
         {voce.serie.map((s, i) => {
           const p = prima?.serie[i];
           const sopra = voce.serie.slice(0, i).reverse().find((x) => x.fatta);
-          const segnoKg = sopra?.kg ?? p?.kg;
+          const segnoKg = sopra?.kg ?? p?.kg ?? voce.kg;
           const segnoReps = sopra?.reps ?? p?.reps;
           return (
             <div key={i} className={`riga-serie${s.fatta ? ' fatta' : ''}`}>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { leggiStato } from '../store';
 import { cambiaTimer, fermaTimer, suona, useTimer } from '../timer';
 import { orologio, vibra } from '../util';
+import { Icona } from './Icona';
 
 /** Barra in basso con il conto alla rovescia del recupero. */
 export function BarraTimer() {
@@ -35,13 +36,20 @@ export function BarraTimer() {
 
   return (
     <div className={`barra-timer${finito ? ' finito' : ''}`} role="timer" aria-live="polite">
-      <div className="barra-timer-fondo" style={{ transform: `scaleX(${quota})` }} />
-      <button className="tasto-timer" onClick={() => cambiaTimer(-15)} disabled={finito}>−15</button>
+      <div className="anello-timer" aria-hidden="true">
+        <svg viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="20" className="anello-timer-fondo" />
+          <circle cx="24" cy="24" r="20" className="anello-timer-pieno" pathLength={100}
+            strokeDasharray={`${quota * 100} 100`} transform="rotate(-90 24 24)" />
+        </svg>
+        <Icona nome={finito ? 'spunta' : 'orologio'} dim={16} spessore={2.4} />
+      </div>
       <div className="tempo-timer">
         <strong>{finito ? 'Via!' : orologio(resto)}</strong>
-        <small>{finito ? 'Recupero finito' : t.etichetta ? `Recupero · ${t.etichetta}` : 'Recupero'}</small>
+        <small>{finito ? 'Recupero finito: prossima serie' : t.etichetta ? `Recupero · ${t.etichetta}` : 'Recupero'}</small>
       </div>
-      <button className="tasto-timer" onClick={() => cambiaTimer(15)} disabled={finito}>+15</button>
+      <button className="tasto-timer" onClick={() => cambiaTimer(-15)} disabled={finito} aria-label="Togli 15 secondi">−15</button>
+      <button className="tasto-timer" onClick={() => cambiaTimer(15)} disabled={finito} aria-label="Aggiungi 15 secondi">+15</button>
       <button className="tasto-timer salta" onClick={fermaTimer}>{finito ? 'OK' : 'Salta'}</button>
     </div>
   );

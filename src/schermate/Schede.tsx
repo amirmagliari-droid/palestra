@@ -43,6 +43,9 @@ export function Schede({ onInizia }: { onInizia: (s: Scheda) => void }) {
               <button className="corpo-scheda" onClick={() => setModifica(s)}>
                 <strong>{s.nome || 'Senza nome'}</strong>
                 <small>{plurale(s.voci.length, 'esercizio', 'esercizi')} · {plurale(s.voci.reduce((n, v) => n + v.serie, 0), 'serie', 'serie')}{ultima ? ` · fatta ${quantoFa(ultima.inizio)}` : ''}</small>
+                <span className="striscia-omini" aria-hidden="true">
+                  {s.voci.map((v, k) => <span key={k} className="mini-omino" style={{ animationDelay: `${k * 40}ms` }}><Miniatura esercizioId={v.esercizioId} /></span>)}
+                </span>
                 <span className="anteprima">{s.voci.map((v) => nomeEsercizio(v.esercizioId)).join(' · ')}</span>
               </button>
               <div className="azioni-scheda">

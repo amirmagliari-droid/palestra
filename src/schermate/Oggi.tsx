@@ -1,12 +1,109 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Allenamento, Scheda } from '../tipi';
 import { nomeEsercizio, useStato } from '../store';
 import { CartaProgramma } from './Schede';
 import { perSettimana, prossimaScheda, settimaneDiFila } from '../analisi';
-import { durata, giorno, giornoLungo, plurale, quantoFa, serieFatte, tonnellate, volumeAllenamento } from '../util';
+import { durata, giorno, giornoLungo, inizioGiorno, inizioSettimana, kg, plurale, quantoFa, serieFatte, tonnellate, volumeAllenamento } from '../util';
 import { DettaglioAllenamento } from '../componenti/DettaglioAllenamento';
 import { Icona } from '../componenti/Icona';
 import { Numero } from '../componenti/Numero';
+import { esecuzioneDi } from '../esecuzione/esercizi';
+import { NOMI_MUSCOLI, Omino, type Muscolo } from '../esecuzione/Omino';
+
+function saluto(): string {
+  const h = new Date().getHours();
+  if (h < 5) return 'Buonanotte';
+  if (h < 13) return 'Buongiorno';
+  if (h < 18) return 'Buon pomeriggio';
+  return 'Buonasera';
+}
+
+/** Durata stimata: serie × (40 s di lavoro + recupero) + 1 minuto per ogni serie di riscaldamento. */
+function minutiStimati(s: Scheda): number {
+  const sec = s.voci.reduce((n, v) => n + v.serie * (40 + v.recupero) + (v.riscaldamento ?? 0) * 60, 0);
+  return Math.round(sec / 60 / 5) * 5;
+}
+
+/** I sette giorni della settimana con quelli in cui ti sei allenato. */
+function Settimana() {
+  const { allenamenti, impostazioni } = useStato();
+  const lunedi = inizioSettimana(Date.now());
+  const oggi = inizioGiorno(Date.now());
+  const giorni = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(lunedi);
+    d.setDate(d.getDate() + i);
+    return d.getTime();
+  });
+  const fatti = new Set(allenamenti.filter((a) => a.fine).map((a) => inizioGiorno(a.inizio)));
+  const inCorso = allenamenti.some((a) => !a.fine && inizioGiorno(a.inizio) === oggi);
+  const quanti = giorni.filter((g) => fatti.has(g)).length;
+  const meta = impostazioni.profilo?.giorni ?? 4;
+  return (
+    <section className="settimana">
+      <div className="settimana-testa">
+        <span>Questa settimana</span>
+        <strong>{quanti}<small>/{meta}</small></strong>
+      </div>
+      <div className="settimana-giorni">
+        {giorni.map((g, i) => {
+          const fatto = fatti.has(g);
+          const eOggi = g === oggi;
+          return (
+            <div key={g} className={`giorno${fatto ? ' fatto' : ''}${eOggi ? ' oggi' : ''}${eOggi && inCorso ? ' in-corso' : ''}${g > oggi ? ' futuro' : ''}`}
+              style={{ animationDelay: `${i * 45}ms` }}>
+              <small>{'LMMGVSD'[i]}</small>
+              <span>{fatto ? <Icona nome="spunta" dim={14} spessore={3} /> : new Date(g).getDate()}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Carta principale: la scheda di oggi con l'omino che esegue i suoi esercizi uno dopo l'altro. */
+function EroeAllenamento({ scheda, onInizia }: { scheda: Scheda; onInizia: () => void }) {
+  const { esercizi } = useStato();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setI((n) => (n + 1) % Math.max(1, scheda.voci.length)), 4400);
+    return () => clearInterval(t);
+  }, [scheda.voci.length]);
+  const voce = scheda.voci[i % Math.max(1, scheda.voci.length)];
+  const serie = scheda.voci.reduce((n, v) => n + v.serie, 0);
+  const [nome, dettaglio] = scheda.nome.split('·').map((x) => x.trim());
+  const def = voce ? esecuzioneDi(voce.esercizioId, esercizi.find((x) => x.id === voce.esercizioId)?.gruppo).def : null;
+
+  return (
+    <section className="eroe-allenamento">
+      <div className="eroe-palco" aria-hidden="true">
+        <div className="eroe-alone" />
+        {def && <div key={voce.esercizioId} className="eroe-omino"><Omino def={def} piccolo /></div>}
+      </div>
+      <div className="eroe-testo">
+        <span className="etichetta-carta">Tocca a</span>
+        <h2>{nome}</h2>
+        {dettaglio && <p className="eroe-sotto">{dettaglio}</p>}
+        <div className="eroe-meta">
+          <span><b>{scheda.voci.length}</b> esercizi</span>
+          <span><b>{serie}</b> serie</span>
+          <span>~<b>{minutiStimati(scheda)}</b> min</span>
+        </div>
+      </div>
+      {voce && (
+        <div key={`n${i}`} className="eroe-esercizio">
+          <span className="eroe-indice">{(i % scheda.voci.length) + 1}/{scheda.voci.length}</span>
+          <span className="eroe-nome">{nomeEsercizio(voce.esercizioId)}</span>
+          <span className="eroe-carico">{voce.serie}×{voce.ripetizioni}{voce.kg != null ? ` · ${kg(voce.kg)} kg` : ''}</span>
+          {def && <span className="eroe-muscolo">{def.primari.map((m: Muscolo) => NOMI_MUSCOLI[m]).join(' · ')}</span>}
+        </div>
+      )}
+      <button className="tasto primario grande largo eroe-via" onClick={onInizia}>
+        <Icona nome="play" dim={18} /> Inizia allenamento
+      </button>
+    </section>
+  );
+}
 
 export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
   onInizia: (da?: Scheda | Allenamento) => void;
@@ -30,32 +127,24 @@ export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
     <div className="schermata">
       <header className="testata">
         <div>
-          <small className="sopratitolo">{giornoLungo(new Date())}</small>
+          <small className="sopratitolo">{saluto()} · {giornoLungo(new Date())}</small>
           <h1>Oggi</h1>
         </div>
-        <button className="tasto-icona" onClick={onImpostazioni} aria-label="Impostazioni"><Icona nome="impostazioni" /></button>
+        <button className="tasto-icona vetro" onClick={onImpostazioni} aria-label="Impostazioni"><Icona nome="impostazioni" /></button>
       </header>
 
-      <div className="statistiche">
-        <div className="tessera"><small>Settimana</small><strong><Numero valore={settimana.allenamenti} formato={(n) => String(Math.round(n))} /></strong><span>{settimana.allenamenti === 1 ? 'allenamento' : 'allenamenti'}</span></div>
-        <div className="tessera"><small>Di fila</small><strong><Numero valore={fila} formato={(n) => String(Math.round(n))} /></strong><span>{fila === 1 ? 'settimana' : 'settimane'}</span></div>
-        <div className="tessera"><small>Volume</small><strong><Numero valore={settimana.volume} formato={tonnellate} /></strong><span>questa settimana</span></div>
-      </div>
+      <Settimana />
 
       {attivo ? (
-        <button className="carta-inizia attiva" onClick={onRiprendi}>
+        <button className="carta-in-corso" onClick={onRiprendi}>
+          <span className="pallino" />
           <span className="etichetta-carta">In corso da {durata(Date.now() - attivo.inizio)}</span>
           <strong>{attivo.nome}</strong>
           <span className="cta"><Icona nome="play" dim={18} /> Riprendi</span>
         </button>
       ) : prossima ? (
         <>
-          <button className="carta-inizia" onClick={() => onInizia(prossima)}>
-            <span className="etichetta-carta">Tocca a</span>
-            <strong>{prossima.nome}</strong>
-            <span className="anteprima">{prossima.voci.slice(0, 4).map((v) => nomeEsercizio(v.esercizioId)).join(' · ')}{prossima.voci.length > 4 ? ' …' : ''}</span>
-            <span className="cta"><Icona nome="play" dim={18} /> Inizia</span>
-          </button>
+          <EroeAllenamento scheda={prossima} onInizia={() => onInizia(prossima)} />
           <div className="altre-schede">
             {schede.filter((s) => s.id !== prossima.id).map((s) => (
               <button key={s.id} className="pillola-scheda" onClick={() => onInizia(s)}>{s.nome.split('·')[0].trim()}</button>
@@ -73,6 +162,12 @@ export function Oggi({ onInizia, onRiprendi, onVaiSchede, onImpostazioni }: {
         </>
       )}
       {!attivo && prossima && !schede.some((x) => x.id.startsWith('ul-')) && <CartaProgramma />}
+
+      <div className="statistiche">
+        <div className="tessera"><small>Allenamenti</small><strong><Numero valore={settimana.allenamenti} formato={(n) => String(Math.round(n))} /></strong><span>questa settimana</span></div>
+        <div className="tessera"><small>Di fila</small><strong><Numero valore={fila} formato={(n) => String(Math.round(n))} /></strong><span>{fila === 1 ? 'settimana' : 'settimane'}</span></div>
+        <div className="tessera"><small>Volume</small><strong><Numero valore={settimana.volume} formato={tonnellate} /></strong><span>sollevato</span></div>
+      </div>
 
       {ricordaBackup && (
         <button className="avviso-backup" onClick={onImpostazioni}>

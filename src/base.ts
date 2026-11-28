@@ -56,6 +56,18 @@ export const ESERCIZI_BASE: Esercizio[] = ELENCO.map(([id, nome, gruppo, corpoLi
   id, nome, gruppo, ...(corpoLibero ? { corpoLibero } : {}),
 }));
 
+/** Carichi di lavoro di partenza (kg). Croci: per lato. Manubri: per manubrio. */
+export const CARICHI_INIZIALI: Record<string, number> = {
+  'panca-inclinata-mp': 30,
+  'croci-cavi': 6.5,
+  'curl-manubri': 12.5,
+  'curl-martello': 12.5,
+  'alzate-laterali': 8,
+  'lat-machine': 50,
+  'pushdown-corda': 10,
+  pushdown: 10,
+};
+
 type VoceBreve = [string, number, string, number, number?, string?];
 const scheda = (id: string, nome: string, ordine: number, voci: VoceBreve[]): Scheda => ({
   id, nome, ordine,
@@ -63,6 +75,7 @@ const scheda = (id: string, nome: string, ordine: number, voci: VoceBreve[]): Sc
     esercizioId, serie, ripetizioni, recupero,
     ...(riscaldamento ? { riscaldamento } : {}),
     ...(nota ? { nota } : {}),
+    ...(CARICHI_INIZIALI[esercizioId] != null ? { kg: CARICHI_INIZIALI[esercizioId] } : {}),
   })),
 });
 
@@ -74,7 +87,7 @@ const scheda = (id: string, nome: string, ordine: number, voci: VoceBreve[]): Sc
 export const PROGRAMMA_UPPER_LOWER: Scheda[] = [
   scheda('ul-upper-a', 'Upper A · petto e schiena', 0, [
     ['panca-inclinata-mp', 2, '6-8', 120, 2, 'Panca a 30°'],
-    ['croci-cavi', 2, '8-10', 90, 0, 'Cavi dall\'alto verso il basso'],
+    ['croci-cavi', 2, '8-10', 90, 0, 'Cavi dall\'alto verso il basso · kg per lato'],
     ['lat-machine', 2, '6-8', 120, 2, 'Presa larga'],
     ['rematore-petto-appoggio', 2, '6-8', 120, 0, 'Gomiti verso i fianchi'],
     ['military-mp', 2, '6-8', 120, 1],
@@ -96,7 +109,7 @@ export const PROGRAMMA_UPPER_LOWER: Scheda[] = [
     ['lat-machine', 2, '6-8', 120, 2, 'Presa stretta o neutra'],
     ['rematore-petto-appoggio', 2, '6-8', 120],
     ['alzate-laterali', 2, '8-12', 90],
-    ['croci-cavi', 2, '8-10', 90],
+    ['croci-cavi', 2, '8-10', 90, 0, 'kg per lato'],
     ['curl-martello', 2, '6-8', 90, 1],
     ['estensioni-testa', 2, '8-10', 90, 1, 'Al posto di un push down: braccio sopra la testa'],
   ]),

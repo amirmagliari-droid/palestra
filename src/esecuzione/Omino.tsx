@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { interpola, morbido, scheletroFronte, scheletroProfilo, type P, type Posa, type Scheletro } from './motore';
+import { interpola, morbido, scheletroFronte, scheletroProfilo, somma, type P, type Posa, type Scheletro } from './motore';
+import { DefsFigura, FiguraFronte, FiguraProfilo, RaggiX } from './Figura';
 
 export type Muscolo =
   | 'petto' | 'pettoAlto' | 'pettoBasso' | 'dorsali' | 'trapezio' | 'lombari'
@@ -32,175 +33,211 @@ export interface Esecuzione {
   lineare?: boolean;
 }
 
-// ── Attrezzi ──
-const FERRO = '#8e8e9a';
-const SCURO = '#3b3b45';
-const PANCA = '#4b4b57';
+// ═══════════════ Attrezzi ═══════════════
+const rot90 = (d: P): P => [-d[1], d[0]];
 
-export const Linea = ({ a, b, w = 4, c = PANCA, o = 1 }: { a: P; b: P; w?: number; c?: string; o?: number }) => (
-  <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={c} strokeWidth={w} strokeLinecap="round" opacity={o} />
+/** Telaio in metallo (w < 6) o imbottitura (w ≥ 6). */
+export const Linea = ({ a, b, w = 4, o = 1 }: { a: P; b: P; w?: number; c?: string; o?: number }) => {
+  const imbottita = w >= 6;
+  const tratto = (larg: number, colore: string, op = 1) => (
+    <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={colore} strokeWidth={larg} strokeLinecap="round" opacity={op} />
+  );
+  return (
+    <g opacity={o}>
+      {tratto(w + 1.2, imbottita ? '#121216' : '#1d1e23')}
+      {tratto(w, imbottita ? '#2f3039' : '#585b66')}
+      {tratto(w * 0.38, imbottita ? '#4b4d59' : '#a3a6b3', imbottita ? 0.9 : 0.75)}
+    </g>
+  );
+};
+
+/** Guida verticale del multipower, con fermi e attacchi. */
+export const Guida = ({ x, y1 = 18, y2 = 184 }: { x: number; y1?: number; y2?: number }) => (
+  <g>
+    <line x1={x} y1={y1} x2={x} y2={y2} stroke="#1d1e23" strokeWidth={3.6} strokeLinecap="round" />
+    <line x1={x} y1={y1} x2={x} y2={y2} stroke="#6b6e7a" strokeWidth={2.6} strokeLinecap="round" />
+    <line x1={x - 0.5} y1={y1} x2={x - 0.5} y2={y2} stroke="#c9ccd6" strokeWidth={0.8} opacity={0.8} />
+    <rect x={x - 6} y={y1 - 3} width={12} height={4} rx={1.5} fill="#3a3c45" />
+    <rect x={x - 4.5} y={y2 - 26} width={9} height={3} rx={1} fill="#d8a400" opacity={0.85} />
+  </g>
 );
+
+/** Colonna dei cavi: telaio, pacco pesi con perno, carrucola in alto. */
+export const Colonna = ({ x, alto = 10 }: { x: number; alto?: number }) => (
+  <g>
+    <rect x={x - 8} y={alto} width={16} height={184 - alto} rx={2} fill="#17181c" stroke="#2c2d34" strokeWidth={0.8} />
+    <line x1={x - 5} y1={alto + 4} x2={x - 5} y2={180} stroke="#7a7d89" strokeWidth={0.9} />
+    <line x1={x + 5} y1={alto + 4} x2={x + 5} y2={180} stroke="#7a7d89" strokeWidth={0.9} />
+    {Array.from({ length: 12 }, (_, i) => (
+      <rect key={i} x={x - 6.2} y={182 - (i + 1) * 4.2} width={12.4} height={3.6} rx={0.8} fill={i === 5 ? '#2c2d35' : '#25262d'} stroke="#41434d" strokeWidth={0.5} />
+    ))}
+    <rect x={x - 7.6} y={182 - 6 * 4.2 + 1} width={3} height={1.6} rx={0.6} fill="#e33d4f" />
+    <line x1={x} y1={alto + 2} x2={x} y2={182 - 12 * 4.2} stroke="#c9cbd4" strokeWidth={0.8} />
+  </g>
+);
+
+/** Cavo con carrucola a raggi. */
 export const Cavo = ({ da, a }: { da: P; a: P }) => (
   <g>
-    <line x1={da[0]} y1={da[1]} x2={a[0]} y2={a[1]} stroke="#b9b9c4" strokeWidth={1.2} opacity={0.8} />
-    <circle cx={da[0]} cy={da[1]} r={4.5} fill={SCURO} stroke={FERRO} strokeWidth={1.5} />
+    <line x1={da[0]} y1={da[1]} x2={a[0]} y2={a[1]} stroke="#1b1c21" strokeWidth={1.8} opacity={0.6} />
+    <line x1={da[0]} y1={da[1]} x2={a[0]} y2={a[1]} stroke="#d0d2da" strokeWidth={0.9} />
+    <circle cx={da[0]} cy={da[1]} r={5.4} fill="#26272e" stroke="#8a8d99" strokeWidth={1.2} />
+    {[0, 60, 120].map((g) => (
+      <line key={g} x1={da[0] + Math.cos((g * Math.PI) / 180) * 4} y1={da[1] + Math.sin((g * Math.PI) / 180) * 4}
+        x2={da[0] - Math.cos((g * Math.PI) / 180) * 4} y2={da[1] - Math.sin((g * Math.PI) / 180) * 4} stroke="#5b5e69" strokeWidth={0.7} />
+    ))}
+    <circle cx={da[0]} cy={da[1]} r={1.6} fill="#c9ccd6" />
   </g>
 );
-export const Disco = ({ p, r = 12 }: { p: P; r?: number }) => (
-  <g>
-    <circle cx={p[0]} cy={p[1]} r={r} fill={SCURO} stroke={FERRO} strokeWidth={1.6} />
-    <circle cx={p[0]} cy={p[1]} r={r * 0.32} fill={FERRO} />
+
+/** Disco del bilanciere visto di fronte: bordo, anello, impugnature, mozzo. */
+export const Disco = ({ p, r = 12, velato }: { p: P; r?: number; velato?: boolean }) => (
+  <g filter="url(#att-ombra)" opacity={velato ? 0.55 : 1}>
+    <circle cx={p[0]} cy={p[1]} r={r} fill="#1d1e24" stroke="#5f626d" strokeWidth={1.1} />
+    <circle cx={p[0]} cy={p[1]} r={r * 0.84} fill="#272830" stroke="#3b3d46" strokeWidth={0.6} />
+    {[0, 120, 240].map((g) => {
+      const x = p[0] + Math.cos(((g - 90) * Math.PI) / 180) * r * 0.58;
+      const y = p[1] + Math.sin(((g - 90) * Math.PI) / 180) * r * 0.58;
+      return <ellipse key={g} cx={x} cy={y} rx={r * 0.2} ry={r * 0.11} transform={`rotate(${g} ${x} ${y})`} fill="#0f1013" />;
+    })}
+    <circle cx={p[0]} cy={p[1]} r={r * 0.3} fill="#8d909c" stroke="#c4c7d1" strokeWidth={0.5} />
+    <circle cx={p[0]} cy={p[1]} r={r * 0.14} fill="#e2e4ea" />
   </g>
 );
-export const Manubrio = ({ p, verticale }: { p: P; verticale?: boolean }) => verticale ? (
-  <g>
-    <rect x={p[0] - 1.5} y={p[1] - 7} width={3} height={14} rx={1.5} fill={FERRO} />
-    <rect x={p[0] - 4.5} y={p[1] - 10} width={9} height={5} rx={2} fill={SCURO} stroke={FERRO} strokeWidth={1} />
-    <rect x={p[0] - 4.5} y={p[1] + 5} width={9} height={5} rx={2} fill={SCURO} stroke={FERRO} strokeWidth={1} />
-  </g>
-) : (
-  <g>
-    <circle cx={p[0]} cy={p[1]} r={6.5} fill={SCURO} stroke={FERRO} strokeWidth={1.4} />
-    <circle cx={p[0]} cy={p[1]} r={2.2} fill={FERRO} />
-  </g>
-);
-export const Maniglia = ({ p }: { p: P }) => <rect x={p[0] - 3} y={p[1] - 3} width={6} height={6} rx={2} fill={FERRO} />;
 
-// ── Muscoli ──
-const ROSSO = '#ff2d46';
-const rot90 = (d: P): P => [-d[1], d[0]];
-const norma = (a: P, b: P): P => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-
-function fascia(a: P, b: P, da: number, fino: number, lato: number, scost: number, w: number, k: string) {
-  const d = norma(a, b);
-  const n = rot90(d);
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const p1: P = [a[0] + d[0] * l * da + n[0] * scost * lato, a[1] + d[1] * l * da + n[1] * scost * lato];
-  const p2: P = [a[0] + d[0] * l * fino + n[0] * scost * lato, a[1] + d[1] * l * fino + n[1] * scost * lato];
-  return <line key={k} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} strokeWidth={w} strokeLinecap="round" />;
-}
-const cerchio = (p: P, r: number, k: string) => <circle key={k} cx={p[0]} cy={p[1]} r={r} />;
-
-function muscoliProfilo(s: Scheletro, m: Muscolo): ReactNode[] {
-  const nb = rot90(s.dirBusto);
-  switch (m) {
-    case 'petto': return [fascia(s.anca, s.spalla, 0.58, 0.9, 1, 5.5, 10, m)];
-    case 'pettoAlto': return [fascia(s.anca, s.spalla, 0.72, 0.94, 1, 5.5, 10, m)];
-    case 'pettoBasso': return [fascia(s.anca, s.spalla, 0.52, 0.8, 1, 5.5, 10, m)];
-    case 'addome': return [fascia(s.anca, s.spalla, 0.1, 0.5, 1, 4.5, 8, m)];
-    case 'dorsali': return [fascia(s.anca, s.spalla, 0.36, 0.86, -1, 5.5, 11, m)];
-    case 'trapezio': return [fascia(s.anca, s.spalla, 0.78, 1.0, -1, 4, 8, m)];
-    case 'lombari': return [fascia(s.anca, s.spalla, 0.04, 0.38, -1, 4.5, 8, m)];
-    case 'spalle': return [cerchio([s.spalla[0] + nb[0] * 2, s.spalla[1] + nb[1] * 2], 7, m)];
-    case 'spalleLaterali': return [cerchio(s.spalla, 7.5, m)];
-    case 'spallePost': return [cerchio([s.spalla[0] - nb[0] * 3, s.spalla[1] - nb[1] * 3], 6.5, m)];
-    case 'bicipiti': return [fascia(s.spalla, s.gomito, 0.2, 0.86, -1, 3, 6.5, m)];
-    case 'tricipiti': return [fascia(s.spalla, s.gomito, 0.16, 0.86, 1, 3, 7, m)];
-    case 'avambracci': return [fascia(s.gomito, s.polso, 0.1, 0.62, -1, 1.5, 5.5, m)];
-    case 'quadricipiti': return [fascia(s.anca, s.ginocchio, 0.12, 0.88, -1, 4, 9, m)];
-    case 'femorali': return [fascia(s.anca, s.ginocchio, 0.14, 0.86, 1, 4, 8, m)];
-    case 'glutei': return [cerchio([s.anca[0] - nb[0] * 5, s.anca[1] - nb[1] * 5], 8.5, m)];
-    case 'polpacci': return [fascia(s.ginocchio, s.caviglia, 0.06, 0.52, 1, 3.5, 7.5, m)];
+/** Manubrio esagonale: di fronte (presa prona/supina) o di lato (presa a martello). */
+export const Manubrio = ({ p, verticale }: { p: P; verticale?: boolean }) => {
+  const esagono = (cx: number, cy: number, r: number) => Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i + Math.PI / 6;
+    return `${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)}`;
+  }).join(' ');
+  if (verticale) {
+    return (
+      <g filter="url(#att-ombra)">
+        <rect x={p[0] - 1.3} y={p[1] - 7.5} width={2.6} height={15} rx={1.2} fill="#a2a5b1" />
+        {[-4, -2, 0, 2, 4].map((k) => <line key={k} x1={p[0] - 1.3} y1={p[1] + k} x2={p[0] + 1.3} y2={p[1] + k + 0.6} stroke="#6b6e79" strokeWidth={0.4} />)}
+        <rect x={p[0] - 5} y={p[1] - 13} width={10} height={6} rx={1.4} fill="#26272e" stroke="#5f626d" strokeWidth={0.7} />
+        <rect x={p[0] - 5} y={p[1] + 7} width={10} height={6} rx={1.4} fill="#26272e" stroke="#5f626d" strokeWidth={0.7} />
+        <line x1={p[0] - 4} y1={p[1] - 10} x2={p[0] + 4} y2={p[1] - 10} stroke="#3e4049" strokeWidth={0.5} />
+        <line x1={p[0] - 4} y1={p[1] + 10} x2={p[0] + 4} y2={p[1] + 10} stroke="#3e4049" strokeWidth={0.5} />
+      </g>
+    );
   }
+  return (
+    <g filter="url(#att-ombra)">
+      <polygon points={esagono(p[0], p[1], 7.4)} fill="#1f2026" stroke="#62656f" strokeWidth={0.9} />
+      <polygon points={esagono(p[0], p[1], 5.2)} fill="#2b2c34" />
+      <circle cx={p[0]} cy={p[1]} r={1.9} fill="#b8bbc6" />
+    </g>
+  );
+};
+
+/** Maniglia a D del cavo. */
+export const Maniglia = ({ p }: { p: P }) => (
+  <g>
+    <path d={`M${p[0] - 4},${p[1] - 4}Q${p[0]},${p[1] - 9} ${p[0] + 4},${p[1] - 4}`} fill="none" stroke="#3a3c45" strokeWidth={1.6} />
+    <rect x={p[0] - 4.4} y={p[1] - 2} width={8.8} height={3.6} rx={1.8} fill="#1d1e23" stroke="#60636e" strokeWidth={0.6} />
+  </g>
+);
+
+/** Corda del tricipite: due capi con i pomelli. */
+export const Corda = ({ p }: { p: P }) => (
+  <g strokeLinecap="round">
+    <path d={`M${p[0]},${p[1] - 6}L${p[0] - 3.4},${p[1] + 6}M${p[0]},${p[1] - 6}L${p[0] + 3.4},${p[1] + 6}`} stroke="#16171b" strokeWidth={3} fill="none" />
+    <path d={`M${p[0]},${p[1] - 6}L${p[0] - 3.4},${p[1] + 6}M${p[0]},${p[1] - 6}L${p[0] + 3.4},${p[1] + 6}`} stroke="#3b3d46" strokeWidth={1.6} strokeDasharray="1 0.8" fill="none" />
+    <circle cx={p[0] - 3.6} cy={p[1] + 7} r={2} fill="#111215" />
+    <circle cx={p[0] + 3.6} cy={p[1] + 7} r={2} fill="#111215" />
+  </g>
+);
+
+/** Barra (lat machine, push down) vista di lato con impugnature. */
+export const Barra = ({ p, lunga = 18 }: { p: P; lunga?: number }) => (
+  <g>
+    <rect x={p[0] - lunga / 2} y={p[1] - 1.8} width={lunga} height={3.6} rx={1.8} fill="#7d808c" stroke="#2a2b31" strokeWidth={0.6} />
+    <rect x={p[0] - lunga / 2} y={p[1] - 2.2} width={lunga * 0.22} height={4.4} rx={2} fill="#1c1d22" />
+    <rect x={p[0] + lunga * 0.28} y={p[1] - 2.2} width={lunga * 0.22} height={4.4} rx={2} fill="#1c1d22" />
+  </g>
+);
+
+// ── Imbottiture che si adattano al corpo ──
+const lungo = (s: Scheletro, da: number, k: number): P => somma(s.anca, s.dirBusto, da + k * 0);
+
+/** Schienale lungo la schiena (da/fino in unità lungo il busto, 0 = anca, 50 = spalle). */
+export function Schienale({ s, da = -6, fino = 56, gambe = true }: { s: Scheletro; da?: number; fino?: number; gambe?: boolean }) {
+  const n = rot90(s.dirBusto);
+  const a = somma(somma(s.anca, s.dirBusto, da), n, -16.5);
+  const b = somma(somma(lungo(s, fino, 0), [0, 0]), n, -16.5);
+  return (
+    <g>
+      {gambe && <Linea a={somma(a, s.dirBusto, 14)} b={[somma(a, s.dirBusto, 14)[0], 184]} w={3.2} />}
+      <Linea a={a} b={b} w={7.5} />
+    </g>
+  );
+}
+/** Imbottitura sul petto (rematore con petto in appoggio). */
+export function Pettorale({ s, da = 14, fino = 46 }: { s: Scheletro; da?: number; fino?: number }) {
+  const n = rot90(s.dirBusto);
+  const a = somma(somma(s.anca, s.dirBusto, da), n, 16.5);
+  const b = somma(somma(s.anca, s.dirBusto, fino), n, 16.5);
+  return <g><Linea a={somma(a, s.dirBusto, 4)} b={[somma(a, s.dirBusto, 4)[0] + 6, 184]} w={3.2} /><Linea a={a} b={b} w={7.5} /></g>;
+}
+/** Seduta sotto il bacino. */
+export function Seduta({ s, avanti = 30, dietro = 16 }: { s: Scheletro; avanti?: number; dietro?: number }) {
+  const y = s.anca[1] + 13.5;
+  return (
+    <g>
+      <Linea a={[s.anca[0] + 4, y]} b={[s.anca[0] + 4, 184]} w={3.4} />
+      <Linea a={[s.anca[0] - 16, 184]} b={[s.anca[0] + 22, 184]} w={3} />
+      <Linea a={[s.anca[0] - dietro, y]} b={[s.anca[0] + avanti, y]} w={7.5} />
+    </g>
+  );
 }
 
-function muscoliFronte(s: Scheletro, m: Muscolo): ReactNode[] {
-  const cx = (s.spalla[0] + s.spalla2[0]) / 2;
-  const sy = s.spalla[1];
-  switch (m) {
-    case 'petto': case 'pettoAlto': case 'pettoBasso': {
-      const y = m === 'pettoAlto' ? sy + 6 : m === 'pettoBasso' ? sy + 12 : sy + 9;
-      return [
-        <line key="p1" x1={cx + 3} y1={y} x2={cx + 10} y2={y - 1} strokeWidth={10} strokeLinecap="round" />,
-        <line key="p2" x1={cx - 3} y1={y} x2={cx - 10} y2={y - 1} strokeWidth={10} strokeLinecap="round" />,
-      ];
-    }
-    case 'spalle': case 'spalleLaterali': case 'spallePost': return [cerchio(s.spalla, 7.5, 'd1'), cerchio(s.spalla2, 7.5, 'd2')];
-    case 'dorsali': return [
-      <line key="l1" x1={cx + 12} y1={sy + 10} x2={cx + 8} y2={sy + 32} strokeWidth={7} strokeLinecap="round" />,
-      <line key="l2" x1={cx - 12} y1={sy + 10} x2={cx - 8} y2={sy + 32} strokeWidth={7} strokeLinecap="round" />,
-    ];
-    case 'trapezio': return [
-      <line key="t1" x1={s.baseCollo[0]} y1={s.baseCollo[1] + 2} x2={s.spalla[0] - 3} y2={sy - 2} strokeWidth={5} strokeLinecap="round" />,
-      <line key="t2" x1={s.baseCollo[0]} y1={s.baseCollo[1] + 2} x2={s.spalla2[0] + 3} y2={sy - 2} strokeWidth={5} strokeLinecap="round" />,
-    ];
-    case 'addome': return [<line key="a" x1={cx} y1={sy + 22} x2={cx} y2={s.anca[1] - 6} strokeWidth={10} strokeLinecap="round" />];
-    case 'bicipiti': case 'tricipiti': return [fascia(s.spalla, s.gomito, 0.2, 0.85, 1, 0, 6, 'b1'), fascia(s.spalla2, s.gomito2, 0.2, 0.85, 1, 0, 6, 'b2')];
-    case 'avambracci': return [fascia(s.gomito, s.polso, 0.1, 0.6, 1, 0, 5, 'f1'), fascia(s.gomito2, s.polso2, 0.1, 0.6, 1, 0, 5, 'f2')];
-    case 'quadricipiti': case 'femorali': return [fascia(s.anca, s.ginocchio, 0.15, 0.85, 1, 0, 8, 'q1'), fascia(s.anca2, s.ginocchio2, 0.15, 0.85, 1, 0, 8, 'q2')];
-    case 'glutei': return [cerchio(s.anca, 7, 'g1'), cerchio(s.anca2, 7, 'g2')];
-    case 'polpacci': return [fascia(s.ginocchio, s.caviglia, 0.1, 0.5, 1, 0, 6, 'c1'), fascia(s.ginocchio2, s.caviglia2, 0.1, 0.5, 1, 0, 6, 'c2')];
-    case 'lombari': return [];
-  }
-}
-
-const BRACCIO: Muscolo[] = ['bicipiti', 'tricipiti', 'avambracci'];
-
-// ── Corpo ──
-const CORPO = '#ececf1';
-const LONTANO = '#74747f';
-
-function Arto({ a, b, c, w, colore }: { a: P; b: P; c?: P; w: number; colore: string }) {
-  const d = c ? `M${a[0]},${a[1]}L${b[0]},${b[1]}L${c[0]},${c[1]}` : `M${a[0]},${a[1]}L${b[0]},${b[1]}`;
-  return <path d={d} fill="none" stroke={colore} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
+// ═══════════════ Disegno completo ═══════════════
+export function DefsAttrezzi() {
+  return (
+    <defs>
+      <filter id="att-ombra" x="-50%" y="-50%" width="200%" height="200%">
+        <feDropShadow dx="0" dy="1" stdDeviation="0.8" floodColor="#000" floodOpacity="0.6" />
+      </filter>
+      <radialGradient id="att-luce" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stopColor="#ffffff" stopOpacity="0.09" />
+        <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id="att-pavimento" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#24252c" />
+        <stop offset="1" stopColor="#0e0e11" />
+      </linearGradient>
+    </defs>
+  );
 }
 
 export function DisegnoOmino({ def, t, glow }: { def: Esecuzione; t: number; glow: string }) {
   const posa = interpola(def.A, def.B, t, !def.lineare);
   const fronte = def.vista === 'fronte';
   const s = fronte ? scheletroFronte(posa) : scheletroProfilo(posa);
-  const muscoli = (lista: Muscolo[] | undefined) => (lista ?? []).flatMap((m) => (fronte ? muscoliFronte(s, m) : muscoliProfilo(s, m)));
   const forza = def.statico ? 0.75 : 0.35 + 0.65 * t;
   const ombraX = (s.caviglia[0] + s.caviglia2[0]) / 2;
+  const ev = { primari: def.primari, secondari: def.secondari ?? [], forza };
 
   return (
     <g>
       {def.pavimento !== false && (
         <>
-          <line x1={8} y1={184} x2={192} y2={184} stroke="#2c2c34" strokeWidth={2} />
-          <ellipse cx={ombraX} cy={186} rx={34} ry={3.5} fill="#000" opacity={0.35} />
+          <ellipse cx={100} cy={120} rx={95} ry={80} fill="url(#att-luce)" />
+          <rect x={0} y={184} width={200} height={16} fill="url(#att-pavimento)" />
+          <line x1={0} y1={184} x2={200} y2={184} stroke="#3a3b44" strokeWidth={0.8} />
+          <ellipse cx={ombraX} cy={186} rx={38} ry={3.2} fill="#000" opacity={0.5} />
         </>
       )}
       {def.dietro?.(s, t)}
-      {fronte ? (
-        <>
-          <Arto a={s.anca2} b={s.ginocchio2} c={s.caviglia2} w={9} colore={CORPO} />
-          <Arto a={s.anca} b={s.ginocchio} c={s.caviglia} w={9} colore={CORPO} />
-          <Arto a={s.caviglia} b={s.punta} w={5} colore={CORPO} />
-          <Arto a={s.caviglia2} b={s.punta2} w={5} colore={CORPO} />
-          <path d={`M${s.spalla2[0] - 2},${s.spalla2[1] - 1}L${s.spalla[0] + 2},${s.spalla[1] - 1}L${s.anca[0] + 3},${s.anca[1]}L${s.anca2[0] - 3},${s.anca2[1]}Z`}
-            fill={CORPO} stroke={CORPO} strokeWidth={8} strokeLinejoin="round" />
-          <Arto a={s.spalla} b={s.gomito} c={s.polso} w={8} colore={CORPO} />
-          <Arto a={s.spalla2} b={s.gomito2} c={s.polso2} w={8} colore={CORPO} />
-        </>
-      ) : (
-        <>
-          <Arto a={s.anca2} b={s.ginocchio2} c={s.caviglia2} w={9} colore={LONTANO} />
-          <Arto a={s.caviglia2} b={s.punta2} w={5} colore={LONTANO} />
-          <Arto a={s.spalla2} b={s.gomito2} c={s.polso2} w={7.5} colore={LONTANO} />
-          <Arto a={s.anca} b={s.spalla} w={15} colore={CORPO} />
-          <Arto a={s.anca} b={s.ginocchio} c={s.caviglia} w={10} colore={CORPO} />
-          <Arto a={s.caviglia} b={s.punta} w={5.5} colore={CORPO} />
-        </>
-      )}
-      <Arto a={s.spalla} b={s.baseCollo} w={6} colore={CORPO} />
-      <circle cx={s.testa[0]} cy={s.testa[1]} r={8.5} fill={CORPO} />
-
-      <g stroke={ROSSO} fill={ROSSO} opacity={0.42 * forza}>{muscoli(def.secondari)}</g>
-      <g stroke={ROSSO} fill={ROSSO} opacity={0.55 + 0.45 * forza} filter={`url(#${glow})`}>{muscoli(def.primari)}</g>
-
-      {!fronte && <Arto a={s.spalla} b={s.gomito} c={s.polso} w={8.5} colore={CORPO} />}
-      {!fronte && (
-        <>
-          <g stroke={ROSSO} fill={ROSSO} opacity={0.42 * forza}>
-            {(def.secondari ?? []).filter((m) => BRACCIO.includes(m)).flatMap((m) => muscoliProfilo(s, m))}
-          </g>
-          <g stroke={ROSSO} fill={ROSSO} opacity={0.55 + 0.45 * forza} filter={`url(#${glow})`}>
-            {def.primari.filter((m) => BRACCIO.includes(m)).flatMap((m) => muscoliProfilo(s, m))}
-          </g>
-        </>
-      )}
+      <g style={{ ['--forza' as string]: forza }}>
+        {fronte
+          ? <FiguraFronte id={glow} s={s} ev={ev} angBusto={posa.busto} centro={posa.anca} />
+          : <FiguraProfilo id={glow} s={s} ev={ev} angBusto={posa.busto} angTesta={posa.testa ?? 0} />}
+      </g>
       {def.davanti?.(s, t)}
+      {!fronte && <g style={{ ['--forza' as string]: forza }}><RaggiX id={glow} s={s} ev={ev} angBusto={posa.busto} /></g>}
     </g>
   );
 }
@@ -209,16 +246,17 @@ const DURATE = { su: 1100, fermo1: 350, giu: 1700, fermo2: 450 };
 const CICLO = DURATE.su + DURATE.fermo1 + DURATE.giu + DURATE.fermo2;
 
 /** Posizione nel ciclo (0..1 = posa A..B) e fase corrente. */
-function avanzamento(ms: number): { t: number; fase: 0 | 1 } {
+function avanzamento(ms: number): { t: number; fase: 0 | 1; ciclo: number } {
   const x = ms % CICLO;
-  if (x < DURATE.su) return { t: morbido(x / DURATE.su), fase: 0 };
-  if (x < DURATE.su + DURATE.fermo1) return { t: 1, fase: 0 };
-  if (x < DURATE.su + DURATE.fermo1 + DURATE.giu) return { t: 1 - morbido((x - DURATE.su - DURATE.fermo1) / DURATE.giu), fase: 1 };
-  return { t: 0, fase: 1 };
+  const ciclo = x / CICLO;
+  if (x < DURATE.su) return { t: morbido(x / DURATE.su), fase: 0, ciclo };
+  if (x < DURATE.su + DURATE.fermo1) return { t: 1, fase: 0, ciclo };
+  if (x < DURATE.su + DURATE.fermo1 + DURATE.giu) return { t: 1 - morbido((x - DURATE.su - DURATE.fermo1) / DURATE.giu), fase: 1, ciclo };
+  return { t: 0, fase: 1, ciclo };
 }
 
 /** Omino animato che ripete l'esercizio all'infinito. */
-export function Omino({ def, piccolo, fermo }: { def: Esecuzione; piccolo?: boolean; fermo?: boolean }) {
+export function Omino({ def, piccolo, fermo, inquadra }: { def: Esecuzione; piccolo?: boolean; fermo?: boolean; inquadra?: string }) {
   const id = useId().replace(/:/g, '');
   const [ms, setMs] = useState(0);
   const rif = useRef<SVGSVGElement>(null);
@@ -238,21 +276,21 @@ export function Omino({ def, piccolo, fermo }: { def: Esecuzione; piccolo?: bool
     return () => { cancelAnimationFrame(raf); io.disconnect(); };
   }, [fermo]);
 
-  const { t, fase } = def.statico ? { t: 0.5 + Math.sin(ms / 700) * 0.5, fase: 0 as const } : avanzamento(ms);
+  const { t, fase, ciclo } = def.statico ? { t: 0.5 + Math.sin(ms / 700) * 0.5, fase: 0 as const, ciclo: 0 } : avanzamento(ms);
   const tt = fermo ? 1 : t;
   return (
     <figure className={`omino${piccolo ? ' piccolo' : ''}`}>
-      <svg ref={rif} viewBox="0 0 200 200" role="img" aria-label="Esecuzione animata">
-        <defs>
-          <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width="200" height="200">
-            <feGaussianBlur stdDeviation="2.4" result="b" />
-            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-        </defs>
+      <svg ref={rif} viewBox={inquadra ?? '0 0 200 200'} role="img" aria-label="Esecuzione animata">
+        <DefsAttrezzi />
+        <DefsFigura id={id} />
         <DisegnoOmino def={def} t={tt} glow={id} />
       </svg>
       {!piccolo && !def.statico && def.fasi && (
-        <figcaption className={`fase fase-${fase}`}>{def.fasi[fase]}</figcaption>
+        <figcaption className="fase-barra">
+          <span className={`fase fase-${fase}`}>{def.fasi[fase]}</span>
+          <span className="tempo"><i style={{ width: `${ciclo * 100}%` }} /></span>
+          <span className="tempo-etichetta">1 s su · 2 s giù</span>
+        </figcaption>
       )}
     </figure>
   );

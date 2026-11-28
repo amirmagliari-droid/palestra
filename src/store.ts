@@ -64,10 +64,25 @@ export async function carica() {
     const mancanti = ESERCIZI_BASE.filter((b) => !esercizi.some((e) => e.id === b.id));
     const eser = [...esercizi, ...mancanti];
     await Promise.all(mancanti.map((e) => db.salva('esercizi', e)));
+    // Aggiunge i carichi di partenza alle schede del programma già caricate senza kg.
+    const schedeAgg = schede.map((sc) => {
+      const prog = PROGRAMMA_UPPER_LOWER.find((x) => x.id === sc.id);
+      if (!prog) return sc;
+      let cambiata = false;
+      const voci = sc.voci.map((v) => {
+        const pv = prog.voci.find((x) => x.esercizioId === v.esercizioId);
+        if (v.kg == null && pv?.kg != null) { cambiata = true; return { ...v, kg: pv.kg }; }
+        return v;
+      });
+      if (!cambiata) return sc;
+      const nuova = { ...sc, voci };
+      void db.salva('schede', nuova);
+      return nuova;
+    });
     aggiorna({
       pronto: true,
       esercizi: eser,
-      schede: schede.sort(perOrdine),
+      schede: schedeAgg.sort(perOrdine),
       allenamenti: allenamenti.sort(perData),
       corpo: corpo.sort((a, b) => b.data.localeCompare(a.data)),
       impostazioni: { ...IMPOSTAZIONI, ...imp[0] },
@@ -147,12 +162,13 @@ export function iniziaAllenamento(da?: Scheda | Allenamento): Allenamento {
       id: uid(), esercizioId: v.esercizioId, recupero: v.recupero, obiettivo: v.ripetizioni,
       ...(v.riscaldamento ? { riscaldamento: v.riscaldamento } : {}),
       ...(v.nota ? { nota: v.nota } : {}),
+      ...(v.kg != null ? { kg: v.kg } : {}),
       serie: Array.from({ length: Math.max(1, v.serie) }, () => ({ kg: null, reps: null, fatta: false })),
     }));
   } else if (da) {
     voci = da.voci.map((v) => ({
       id: uid(), esercizioId: v.esercizioId, recupero: v.recupero, obiettivo: v.obiettivo,
-      riscaldamento: v.riscaldamento, nota: v.nota,
+      riscaldamento: v.riscaldamento, nota: v.nota, kg: v.serie.find((x) => x.kg != null)?.kg ?? v.kg,
       serie: v.serie.map(() => ({ kg: null, reps: null, fatta: false })),
     }));
   }

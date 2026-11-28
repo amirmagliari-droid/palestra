@@ -24,6 +24,9 @@ export interface Posa {
   /** Angolo del piede (0 = punta in avanti). */
   punta?: number;
   punta2?: number;
+  /** Scorcio: quanto appare lungo il braccio (1 = di profilo, 0,6 = il gomito va verso di noi). */
+  kBraccio?: number;
+  kAvambraccio?: number;
 }
 
 export const LUNGHEZZE = { busto: 50, collo: 6, testa: 8.5, omero: 28, avambraccio: 26, femore: 38, tibia: 36, piede: 11 };
@@ -101,6 +104,8 @@ export function interpola(a: Posa, b: Posa, t: number, arco = true): Posa {
     piede2: opz(a.piede2, b.piede2),
     ginocchio: lerpPolo(a.ginocchio, b.ginocchio, t), ginocchio2: lerpPolo(a.ginocchio2, b.ginocchio2, t),
     punta: lerpAngolo(a.punta ?? 0, b.punta ?? 0, t),
+    kBraccio: lerp(a.kBraccio ?? 1, b.kBraccio ?? 1, t),
+    kAvambraccio: lerp(a.kAvambraccio ?? 1, b.kAvambraccio ?? 1, t),
     punta2: a.punta2 != null || b.punta2 != null ? lerpAngolo(a.punta2 ?? a.punta ?? 0, b.punta2 ?? b.punta ?? 0, t) : undefined,
   };
 }
@@ -114,9 +119,10 @@ export function scheletroProfilo(p: Posa): Scheletro {
   const spalla = somma(p.anca, d, L.busto);
   const baseCollo = somma(spalla, d, L.collo);
   const testa = somma(baseCollo, vers(p.busto + (p.testa ?? 0)), L.testa);
-  const [gomito, polso] = ikPolo(spalla, p.mano, L.omero, L.avambraccio, p.gomito ?? 1);
+  const lo = L.omero * (p.kBraccio ?? 1), la = L.avambraccio * (p.kAvambraccio ?? 1);
+  const [gomito, polso] = ikPolo(spalla, p.mano, lo, la, p.gomito ?? 1);
   const spalla2 = somma(spalla, LONTANO);
-  const [gomito2, polso2] = ikPolo(spalla2, p.mano2 ?? somma(p.mano, LONTANO), L.omero, L.avambraccio, p.gomito2 ?? p.gomito ?? 1);
+  const [gomito2, polso2] = ikPolo(spalla2, p.mano2 ?? somma(p.mano, LONTANO), lo, la, p.gomito2 ?? p.gomito ?? 1);
   const [ginocchio, caviglia] = ikPolo(p.anca, p.piede, L.femore, L.tibia, p.ginocchio ?? -1);
   const anca2 = somma(p.anca, LONTANO);
   const [ginocchio2, caviglia2] = ikPolo(anca2, p.piede2 ?? somma(p.piede, LONTANO), L.femore, L.tibia, p.ginocchio2 ?? p.ginocchio ?? -1);
@@ -141,9 +147,10 @@ export function scheletroFronte(p: Posa): Scheletro {
   const g = typeof p.gomito === 'number' || p.gomito == null ? (p.gomito as number | undefined) ?? 1 : 1;
   const [gomito, polso] = ik(spalla, p.mano, L.omero, L.avambraccio, g);
   const [gomito2, polso2] = ik(spalla2, p.mano2 ?? specchio(p.mano), L.omero, L.avambraccio, -g);
-  const anca: P = [p.anca[0] + 8, p.anca[1]];
-  const anca2: P = [p.anca[0] - 8, p.anca[1]];
-  const k = typeof p.ginocchio === 'number' ? p.ginocchio : 1;
+  const anca: P = [p.anca[0] + 7.6, p.anca[1]];
+  const anca2: P = [p.anca[0] - 7.6, p.anca[1]];
+  // Di fronte le ginocchia si piegano verso l'esterno, mai a X.
+  const k = typeof p.ginocchio === 'number' ? p.ginocchio : -1;
   const [ginocchio, caviglia] = ik(anca, p.piede, L.femore, L.tibia, k);
   const [ginocchio2, caviglia2] = ik(anca2, p.piede2 ?? specchio(p.piede), L.femore, L.tibia, -k);
   return {
