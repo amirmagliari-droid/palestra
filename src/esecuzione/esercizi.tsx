@@ -7,14 +7,15 @@ const FERRO = '#8e8e9a';
 
 // ── Petto ──
 const pancaInclinata: Esecuzione = {
-  A: { anca: [112, 132], busto: 205, mano: [75, 104], gomito: [-8, 30], kBraccio: 0.58, piede: [142, 182], ginocchio: [20, -30] },
-  B: { anca: [112, 132], busto: 205, mano: [75, 57], gomito: [-8, 30], piede: [142, 182], ginocchio: [20, -30] },
+  A: { anca: [112, 132], busto: 210, mano: [78, 95], gomito: [-8, 30], kBraccio: 0.58, piede: [142, 182], ginocchio: [20, -30] },
+  B: { anca: [112, 132], busto: 210, mano: [78, 54], gomito: [-8, 30], piede: [142, 182], ginocchio: [20, -30] },
   lineare: true,
+  tre: { presa: 23, gomitiFuori: 16, camera: { az: 52, el: 20 } },
   primari: ['pettoAlto'], secondari: ['spalle', 'tricipiti'],
   dietro: (s) => (
     <g>
-      <Guida x={61} /><Guida x={89} />
-      <Linea a={[62, 18]} b={[90, 18]} w={4} />
+      <Guida x={64} /><Guida x={92} />
+      <Linea a={[64, 18]} b={[92, 18]} w={4} />
       <Schienale s={s} da={-4} fino={62} />
       <Linea a={[s.anca[0] - 8, s.anca[1] + 13]} b={[s.anca[0] + 22, s.anca[1] + 13]} w={7.5} />
       <Linea a={[s.anca[0] + 10, s.anca[1] + 13]} b={[s.anca[0] + 10, 184]} w={3.4} />
@@ -23,7 +24,7 @@ const pancaInclinata: Esecuzione = {
   davanti: (s) => <Disco p={s.polso} velato />,
   fasi: ['Spingi', 'Scendi piano'],
   consigli: [
-    'Panca a 30°: più inclinata diventa un lavoro di spalle.',
+    'Panca a 30° (nel disegno): oltre i 45° il lavoro passa alle spalle.',
     'Scapole addotte e depresse, petto alto: le spalle restano incollate alla panca.',
     'Scendi in 2 secondi fino a sfiorare la parte alta del petto, gomiti a circa 45-60° dal busto.',
     'Spingi senza staccare il bacino; fermati appena prima di bloccare i gomiti.',
@@ -34,6 +35,7 @@ const pancaPiana: Esecuzione = {
   A: { anca: [114, 142], busto: 180, mano: [68, 131], gomito: [0, 40], kBraccio: 0.58, piede: [142, 182], ginocchio: [20, -30] },
   B: { anca: [114, 142], busto: 180, mano: [66, 90], gomito: [0, 40], piede: [142, 182], ginocchio: [20, -30] },
   lineare: true,
+  tre: { presa: 24, gomitiFuori: 16, camera: { az: 30, el: 16 } },
   primari: ['petto'], secondari: ['spalle', 'tricipiti'],
   dietro: () => (
     <g><Linea a={[34, 158]} b={[124, 158]} w={7.5} /><Linea a={[46, 158]} b={[46, 184]} w={3.4} /><Linea a={[112, 158]} b={[112, 184]} w={3.4} /></g>
@@ -45,8 +47,9 @@ const pancaPiana: Esecuzione = {
 
 const croci: Esecuzione = {
   vista: 'fronte',
-  A: { anca: [100, 110], busto: -90, mano: [162, 58], gomito: 1, piede: [112, 184], ginocchio: -1 },
+  A: { anca: [100, 110], busto: -90, mano: [160, 44], gomito: 1, piede: [112, 184], ginocchio: -1 },
   B: { anca: [100, 110], busto: -90, mano: [101, 110], gomito: 1, piede: [112, 184], ginocchio: -1 },
+  tre: { profondita: [6, 26], inclinazione: 8, poloGomito: [-22, -4, 40] },
   primari: ['pettoBasso'], secondari: ['spalle'],
   dietro: (s) => (
     <g>
@@ -70,6 +73,7 @@ const dip: Esecuzione = {
   A: { anca: [100, 98], busto: -90, mano: [101, 101], gomito: [-40, 10], piede: [74, 156], ginocchio: [10, 40] },
   B: { anca: [96, 128], busto: -80, mano: [101, 101], gomito: [-40, 10], piede: [70, 186], ginocchio: [10, 40] },
   lineare: true,
+  tre: { presa: 22 },
   primari: ['pettoBasso', 'tricipiti'], secondari: ['spalle'],
   pavimento: false,
   dietro: () => <g><Linea a={[70, 104]} b={[134, 104]} w={5} c={FERRO} /><Linea a={[78, 104]} b={[78, 196]} w={4} /><Linea a={[126, 104]} b={[126, 196]} w={4} /></g>,
@@ -81,6 +85,7 @@ const piegamenti: Esecuzione = {
   A: { anca: [84, 150], busto: -20, mano: [133, 182], gomito: [-30, -10], piede: [22, 180], ginocchio: [0, 30], punta: 60 },
   B: { anca: [84, 166], busto: -8, mano: [133, 182], gomito: [-30, -10], piede: [22, 180], ginocchio: [0, 30], punta: 60 },
   lineare: true,
+  tre: { presa: 20, gomitiFuori: 6, camera: { az: 30, el: 18 } },
   primari: ['petto'], secondari: ['tricipiti', 'spalle', 'addome'],
   fasi: ['Spingi', 'Scendi'],
   consigli: ['Corpo dritto come una tavola: glutei e addome contratti.', 'Mani poco più larghe delle spalle, gomiti a 45°.', 'Petto fino a sfiorare il pavimento.'],
@@ -91,6 +96,7 @@ const latMachine: Esecuzione = {
   A: { anca: [92, 146], busto: -96, mano: [84, 44], gomito: [-12, 40], piede: [130, 182], ginocchio: [40, -5] },
   B: { anca: [92, 146], busto: -104, mano: [94, 98], gomito: [-12, 40], kBraccio: 0.8, piede: [130, 182], ginocchio: [40, -5] },
   lineare: true,
+  tre: { presa: 40, gomitiFuori: 8 },
   primari: ['dorsali'], secondari: ['bicipiti', 'trapezio'],
   dietro: (s) => (
     <g>
@@ -113,6 +119,7 @@ const trazioni: Esecuzione = {
   A: { anca: [100, 118], busto: -90, mano: [100, 14], gomito: [16, 40], piede: [84, 178], ginocchio: [10, 30] },
   B: { anca: [100, 80], busto: -92, mano: [100, 14], gomito: [16, 40], piede: [84, 140], ginocchio: [10, 30] },
   lineare: true,
+  tre: { presa: 36, gomitiFuori: 8 },
   primari: ['dorsali'], secondari: ['bicipiti', 'trapezio', 'avambracci'],
   pavimento: false,
   dietro: () => <Linea a={[60, 12]} b={[140, 12]} w={4} c={FERRO} />,
@@ -121,8 +128,9 @@ const trazioni: Esecuzione = {
 };
 
 const rematorePetto: Esecuzione = {
-  A: { anca: [78, 112], busto: -42, mano: [118, 134], gomito: [-30, -10], piede: [66, 182], ginocchio: [30, 20] },
-  B: { anca: [78, 112], busto: -42, mano: [104, 102], gomito: [-30, -10], piede: [66, 182], ginocchio: [30, 20] },
+  A: { anca: [78, 112], busto: -45, mano: [114, 130], gomito: [-30, -10], piede: [66, 182], ginocchio: [30, 20] },
+  B: { anca: [78, 112], busto: -45, mano: [102, 100], gomito: [-30, -10], piede: [66, 182], ginocchio: [30, 20] },
+  tre: { presa: 18, gomitiFuori: 4 },
   primari: ['dorsali', 'trapezio'], secondari: ['spallePost', 'bicipiti'],
   davanti: (s) => <g><Pettorale s={s} da={14} fino={48} /><Manubrio p={s.polso} /></g>,
   fasi: ['Tira', 'Allunga'],
@@ -136,6 +144,7 @@ const rematorePetto: Esecuzione = {
 const rematoreBilanciere: Esecuzione = {
   A: { anca: [88, 110], busto: -25, mano: [128, 142], gomito: [-30, -10], piede: [100, 182], ginocchio: [40, 20] },
   B: { anca: [88, 110], busto: -25, mano: [112, 118], gomito: [-30, -10], piede: [100, 182], ginocchio: [40, 20] },
+  tre: { presa: 20 },
   primari: ['dorsali', 'trapezio'], secondari: ['spallePost', 'bicipiti', 'lombari'],
   davanti: (s) => <Disco p={s.polso} r={10} />,
   fasi: ['Tira', 'Allunga'],
@@ -146,6 +155,7 @@ const pulley: Esecuzione = {
   A: { anca: [70, 150], busto: -82, mano: [128, 128], gomito: [-30, 20], piede: [128, 166], ginocchio: [20, -30], punta: -70 },
   B: { anca: [70, 150], busto: -96, mano: [100, 124], gomito: [-30, 20], piede: [128, 166], ginocchio: [20, -30], punta: -70 },
   lineare: true,
+  tre: { presa: 9 },
   primari: ['dorsali', 'trapezio'], secondari: ['bicipiti', 'spallePost'],
   dietro: (s) => <g><Linea a={[36, 164]} b={[150, 164]} w={7.5} /><Linea a={[138, 150]} b={[138, 176]} w={5} /><Colonna x={182} /><Cavo da={[178, 150]} a={s.polso} /></g>,
   davanti: (s) => <Maniglia p={s.polso} />,
@@ -157,6 +167,7 @@ const stacco: Esecuzione = {
   A: { anca: [84, 138], busto: -20, mano: [106, 166], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 0] },
   B: { anca: [100, 108], busto: -92, mano: [101, 112], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 0] },
   lineare: true,
+  tre: { presa: 20, piedi: 11 },
   primari: ['femorali', 'glutei', 'lombari'], secondari: ['dorsali', 'trapezio', 'quadricipiti'],
   davanti: (s) => <Disco p={s.polso} r={14} />,
   fasi: ['Su', 'Giù controllato'],
@@ -165,14 +176,15 @@ const stacco: Esecuzione = {
 
 // ── Spalle ──
 const military: Esecuzione = {
-  A: { anca: [88, 146], busto: -90, mano: [100, 92], gomito: [16, 30], kBraccio: 0.74, piede: [126, 182], ginocchio: [40, -5] },
-  B: { anca: [88, 146], busto: -90, mano: [100, 44], gomito: [22, 30], piede: [126, 182], ginocchio: [40, -5] },
+  A: { anca: [88, 146], busto: -100, mano: [90, 92], gomito: [16, 30], kBraccio: 0.74, piede: [126, 182], ginocchio: [40, -5] },
+  B: { anca: [88, 146], busto: -100, mano: [88, 44], gomito: [22, 30], piede: [126, 182], ginocchio: [40, -5] },
   lineare: true,
+  tre: { presa: 21, gomitiFuori: 10, camera: { az: 56, el: 14 } },
   primari: ['spalle'], secondari: ['spalleLaterali', 'tricipiti', 'pettoAlto'],
   dietro: (s) => (
     <g>
-      <Guida x={86} /><Guida x={114} />
-      <Linea a={[86, 18]} b={[114, 18]} w={4} />
+      <Guida x={75} /><Guida x={103} />
+      <Linea a={[75, 18]} b={[103, 18]} w={4} />
       <Schienale s={s} da={2} fino={58} gambe={false} />
       <Seduta s={s} avanti={24} dietro={16} />
     </g>
@@ -180,7 +192,7 @@ const military: Esecuzione = {
   davanti: (s) => <Disco p={s.polso} velato />,
   fasi: ['Spingi', 'Scendi piano'],
   consigli: [
-    'Schienale quasi verticale (80-90°), glutei e scapole appoggiati.',
+    'Schienale a 80° (nel disegno), glutei e scapole appoggiati.',
     'Bilanciere che scende fino al mento: gomiti un po\' davanti al bilanciere.',
     'Addome contratto: non inarcare la schiena per spingere di più.',
   ],
@@ -190,6 +202,7 @@ const lentoAvanti: Esecuzione = {
   A: { anca: [100, 108], busto: -90, mano: [110, 56], gomito: [16, 30], kBraccio: 0.74, piede: [100, 182], ginocchio: [40, 10] },
   B: { anca: [100, 108], busto: -90, mano: [103, 6], gomito: [22, 30], piede: [100, 182], ginocchio: [40, 10] },
   lineare: true,
+  tre: { presa: 20, gomitiFuori: 8 },
   primari: ['spalle'], secondari: ['spalleLaterali', 'tricipiti', 'addome'],
   davanti: (s) => <Disco p={s.polso} r={10} velato />,
   fasi: ['Spingi', 'Scendi piano'],
@@ -215,6 +228,7 @@ const facePull: Esecuzione = {
   A: { anca: [96, 108], busto: -90, mano: [148, 60], gomito: [10, -30], piede: [96, 182], ginocchio: [40, 10] },
   B: { anca: [96, 108], busto: -92, mano: [110, 46], gomito: [10, -30], piede: [96, 182], ginocchio: [40, 10] },
   lineare: true,
+  tre: { presa: 8, gomitiFuori: 26 },
   primari: ['spallePost', 'trapezio'], secondari: ['spalleLaterali'],
   dietro: (s) => <g><Colonna x={186} /><Cavo da={[180, 52]} a={s.polso} /></g>,
   fasi: ['Tira al viso', 'Allunga'],
@@ -224,6 +238,7 @@ const facePull: Esecuzione = {
 const alzatePosteriori: Esecuzione = {
   A: { anca: [88, 110], busto: -22, mano: [134, 150], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 20] },
   B: { anca: [88, 110], busto: -22, mano: [124, 96], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 20] },
+  tre: { presa: 14 },
   primari: ['spallePost'], secondari: ['trapezio'],
   davanti: (s) => <Manubrio p={s.polso} verticale />,
   fasi: ['Apri', 'Scendi'],
@@ -234,6 +249,7 @@ const alzatePosteriori: Esecuzione = {
 const curl = (martello: boolean): Esecuzione => ({
   A: { anca: [100, 108], busto: -90, mano: [103, 111], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 10] },
   B: { anca: [100, 108], busto: -90, mano: [111, 64], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 10] },
+  tre: { presa: 17 },
   primari: martello ? ['avambracci', 'bicipiti'] : ['bicipiti'], secondari: martello ? [] : ['avambracci'],
   davanti: (s) => <Manubrio p={s.polso} verticale={martello} />,
   fasi: ['Su', 'Scendi piano'],
@@ -251,6 +267,7 @@ const curl = (martello: boolean): Esecuzione => ({
 const pushdown = (corda: boolean): Esecuzione => ({
   A: { anca: [96, 108], busto: -84, mano: [120, 80], gomito: [-4, 40], piede: [98, 182], ginocchio: [40, 10] },
   B: { anca: [96, 108], busto: -84, mano: [106, 111], gomito: [-4, 40], piede: [98, 182], ginocchio: [40, 10] },
+  tre: { presa: 9 },
   primari: ['tricipiti'],
   dietro: (s) => <g><Colonna x={160} alto={8} /><Cavo da={[152, 14]} a={s.polso} /></g>,
   davanti: (s) => corda ? <Corda p={s.polso} /> : <Barra p={s.polso} lunga={16} />,
@@ -269,6 +286,7 @@ const pushdown = (corda: boolean): Esecuzione => ({
 const estensioniTesta: Esecuzione = {
   A: { anca: [98, 108], busto: -66, mano: [109, 48], gomito: [30, -40], piede: [124, 182], piede2: [72, 182], ginocchio: [40, 10], ginocchio2: [20, 30] },
   B: { anca: [98, 108], busto: -66, mano: [146, 14], gomito: [30, -40], piede: [124, 182], piede2: [72, 182], ginocchio: [40, 10], ginocchio2: [20, 30] },
+  tre: { presa: 7, gomitiFuori: 2 },
   primari: ['tricipiti'],
   dietro: (s) => <g><Colonna x={16} /><Cavo da={[24, 40]} a={s.polso} /></g>,
   davanti: (s) => <Corda p={s.polso} />,
@@ -283,6 +301,7 @@ const estensioniTesta: Esecuzione = {
 const frenchPress: Esecuzione = {
   A: { anca: [114, 142], busto: 180, mano: [42, 124], gomito: [4, -40], piede: [142, 182], ginocchio: [20, -30] },
   B: { anca: [114, 142], busto: 180, mano: [62, 90], gomito: [4, -40], piede: [142, 182], ginocchio: [20, -30] },
+  tre: { presa: 10, camera: { az: 30, el: 16 } },
   primari: ['tricipiti'],
   dietro: () => <g><Linea a={[34, 158]} b={[124, 158]} w={7.5} /><Linea a={[46, 158]} b={[46, 184]} w={3.4} /><Linea a={[112, 158]} b={[112, 184]} w={3.4} /></g>,
   davanti: (s) => <Disco p={s.polso} r={9} />,
@@ -292,22 +311,23 @@ const frenchPress: Esecuzione = {
 
 // ── Gambe ──
 const hackSquat: Esecuzione = {
-  A: { anca: [100, 106], busto: -80, mano: [114, 54], gomito: [10, 30], piede: [108, 180], ginocchio: [40, 10] },
-  B: { anca: [80, 144], busto: -62, mano: [111, 96], gomito: [10, 30], piede: [108, 180], ginocchio: [40, 10] },
+  A: { anca: [94, 113], busto: -135, mano: [64, 84], gomito: [10, 30], piede: [124, 180], ginocchio: [40, 10] },
+  B: { anca: [119.5, 138.5], busto: -135, mano: [89.5, 109.5], gomito: [10, 30], piede: [124, 180], ginocchio: [40, 10] },
   lineare: true,
+  tre: { piedi: 12, camera: { az: 32 } },
   primari: ['quadricipiti'], secondari: ['glutei'],
   dietro: (s) => {
     const n: P = [s.dirBusto[1], -s.dirBusto[0]];
     return <g>
-      <Linea a={[34, 184]} b={[112, 24]} w={3.4} />
-      <Linea a={[44, 184]} b={[122, 24]} w={3.4} />
+      <Linea a={[124, 172]} b={[4, 52]} w={3.4} />
+      <Linea a={[134, 172]} b={[14, 52]} w={3.4} />
       <Linea a={somma(somma(s.anca, n, 16.5), s.dirBusto, -6)} b={somma(somma(s.anca, n, 16.5), s.dirBusto, 56)} w={7.5} />
       <Linea a={[90, 184]} b={[134, 177]} w={5} />
     </g>;
   },
   fasi: ['Spingi', 'Scendi'],
   consigli: [
-    'Schiena e testa appoggiate allo schienale per tutto il movimento.',
+    'Slitta a 45° (nel disegno): schiena e testa appoggiate per tutto il movimento.',
     'Piedi a metà pedana, larghezza spalle: più bassi = più quadricipiti.',
     'Scendi profondo (cosce almeno parallele) in 2 secondi, poi spingi forte.',
   ],
@@ -317,6 +337,7 @@ const squat: Esecuzione = {
   A: { anca: [100, 106], busto: -84, mano: [96, 62], gomito: [-5, 30], piede: [104, 182], ginocchio: [40, 10] },
   B: { anca: [80, 142], busto: -50, mano: [104, 110], gomito: [-5, 30], piede: [104, 182], ginocchio: [40, 10] },
   lineare: true,
+  tre: { presa: 26, gomitiFuori: 6, piedi: 13 },
   primari: ['quadricipiti', 'glutei'], secondari: ['lombari', 'femorali'],
   davanti: (s) => <Disco p={somma(somma(s.spalla, [s.dirBusto[1], -s.dirBusto[0]], 9), s.dirBusto, -3)} r={12} />,
   fasi: ['Su', 'Giù'],
@@ -326,6 +347,7 @@ const squat: Esecuzione = {
 const pressa: Esecuzione = {
   A: { anca: [70, 150], busto: 215, mano: [80, 158], gomito: [10, 30], piede: [124, 100], ginocchio: [-20, -40], punta: -45 },
   B: { anca: [70, 150], busto: 215, mano: [80, 158], gomito: [10, 30], piede: [100, 124], ginocchio: [-20, -40], punta: -45 },
+  tre: { piedi: 12, camera: { az: 30, el: 12 } },
   primari: ['quadricipiti', 'glutei'], secondari: ['femorali'],
   dietro: (s) => (
     <g>
@@ -342,6 +364,7 @@ const stacoRumeno: Esecuzione = {
   A: { anca: [100, 107], busto: -90, mano: [101, 111], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 10] },
   B: { anca: [86, 111], busto: -30, mano: [108, 128], gomito: [0, 40], piede: [100, 182], ginocchio: [40, 10] },
   lineare: true,
+  tre: { presa: 19, piedi: 10 },
   primari: ['femorali', 'glutei'], secondari: ['lombari', 'avambracci'],
   davanti: (s) => <Disco p={s.polso} r={12} />,
   fasi: ['Su con i glutei', 'Bacino indietro'],
@@ -356,6 +379,7 @@ const stacoRumeno: Esecuzione = {
 const legCurlSeduto: Esecuzione = {
   A: { anca: [88, 128], busto: -100, mano: [100, 126], gomito: [10, 30], piede: [161, 136], ginocchio: [60, -10] },
   B: { anca: [88, 128], busto: -100, mano: [100, 126], gomito: [10, 30], piede: [113, 160], ginocchio: [60, -10] },
+  tre: { piedi: 8 },
   primari: ['femorali'], secondari: ['polpacci'],
   dietro: (s) => <g><Seduta s={s} avanti={30} dietro={14} /><Schienale s={s} da={4} fino={56} gambe={false} /></g>,
   davanti: (s) => <g><rect x={s.ginocchio[0] - 14} y={s.ginocchio[1] - 13} width={20} height={7} rx={3.5} fill="#5a5a66" /><circle cx={s.caviglia[0] + 2} cy={s.caviglia[1] + 6} r={5} fill="#5a5a66" /></g>,
@@ -381,6 +405,7 @@ const calfInPiedi: Esecuzione = {
   A: { anca: [101, 106], busto: -90, mano: [91, 58], gomito: [-6, 30], piede: [101, 180], ginocchio: [40, 10], punta: -22 },
   B: { anca: [103, 95], busto: -90, mano: [93, 47], gomito: [-6, 30], piede: [103, 169], ginocchio: [40, 10], punta: 40 },
   lineare: true,
+  tre: { presa: 26 },
   primari: ['polpacci'],
   dietro: () => <rect x={108} y={176} width={34} height={8} rx={2} fill="#4b4b57" />,
   davanti: (s) => <Disco p={somma(somma(s.spalla, [s.dirBusto[1], -s.dirBusto[0]], 10), s.dirBusto, -2)} r={11} />,
@@ -391,6 +416,7 @@ const calfInPiedi: Esecuzione = {
 const calfSeduto: Esecuzione = {
   A: { anca: [90, 132], busto: -92, mano: [118, 126], gomito: [10, 30], piede: [129, 172], ginocchio: [60, -10], punta: -20 },
   B: { anca: [90, 132], busto: -92, mano: [118, 126], gomito: [10, 30], piede: [131, 161], ginocchio: [60, -10], punta: 38 },
+  tre: { piedi: 8 },
   primari: ['polpacci'],
   dietro: (s) => <g><Seduta s={s} avanti={28} dietro={14} /><rect x={134} y={168} width={20} height={16} rx={2} fill="#2f3039" stroke="#121216" /></g>,
   davanti: (s) => <rect x={s.ginocchio[0] - 10} y={s.ginocchio[1] - 11} width={22} height={7} rx={3.5} fill="#5a5a66" />,
@@ -401,6 +427,7 @@ const calfSeduto: Esecuzione = {
 const bulgaro: Esecuzione = {
   A: { anca: [96, 110], busto: -86, mano: [101, 113], gomito: 1, piede: [118, 182], piede2: [50, 148], ginocchio: [40, 10], ginocchio2: [0, 40], punta2: 160 },
   B: { anca: [90, 140], busto: -80, mano: [96, 143], gomito: 1, piede: [118, 182], piede2: [50, 148], ginocchio: [40, 10], ginocchio2: [0, 40], punta2: 160 },
+  tre: { piedi: 9 },
   primari: ['quadricipiti', 'glutei'], secondari: ['femorali'],
   dietro: () => <g><Linea a={[26, 155]} b={[66, 155]} w={7.5} /><Linea a={[34, 155]} b={[34, 184]} w={3.4} /><Linea a={[58, 155]} b={[58, 184]} w={3.4} /></g>,
   davanti: (s) => <Manubrio p={s.polso} verticale />,
@@ -411,6 +438,7 @@ const bulgaro: Esecuzione = {
 const affondi: Esecuzione = {
   A: { anca: [96, 108], busto: -88, mano: [100, 111], gomito: 1, piede: [124, 182], piede2: [62, 182], ginocchio: [40, 10], ginocchio2: [0, 40], punta2: 30 },
   B: { anca: [92, 138], busto: -86, mano: [96, 141], gomito: 1, piede: [124, 182], piede2: [62, 182], ginocchio: [40, 10], ginocchio2: [0, 40], punta2: 30 },
+  tre: { piedi: 9 },
   primari: ['quadricipiti', 'glutei'], secondari: ['femorali'],
   davanti: (s) => <Manubrio p={s.polso} verticale />,
   fasi: ['Su', 'Giù'],
@@ -420,6 +448,7 @@ const affondi: Esecuzione = {
 const hipThrust: Esecuzione = {
   A: { anca: [90, 160], busto: -140, mano: [88, 152], gomito: 1, piede: [128, 182], ginocchio: [20, -30] },
   B: { anca: [94, 128], busto: 180, mano: [92, 120], gomito: 1, piede: [128, 182], ginocchio: [20, -30] },
+  tre: { piedi: 12, camera: { az: 30 } },
   primari: ['glutei'], secondari: ['femorali', 'quadricipiti'],
   dietro: () => <g><Linea a={[20, 142]} b={[58, 142]} w={8} /><Linea a={[30, 142]} b={[30, 184]} w={3.4} /><Linea a={[50, 142]} b={[50, 184]} w={3.4} /></g>,
   davanti: (s) => <Disco p={[s.anca[0], s.anca[1] - 10]} r={12} />,
@@ -430,7 +459,8 @@ const hipThrust: Esecuzione = {
 // ── Addome ──
 const crunchCavi: Esecuzione = {
   A: { anca: [95, 142], busto: -82, mano: [112, 78], gomito: [24, 20], piede: [59, 180], ginocchio: [10, 40], punta: 180 },
-  B: { anca: [95, 142], busto: -4, mano: [156, 126], gomito: [10, 40], piede: [59, 180], ginocchio: [10, 40], punta: 180 },
+  B: { anca: [95, 142], busto: 14, mano: [150, 140], gomito: [-6, 34], piede: [59, 180], ginocchio: [10, 40], punta: 180, testa: 20 },
+  tre: { presa: 7 },
   primari: ['addome'],
   dietro: (s) => <g><Colonna x={30} alto={4} /><Cavo da={[38, 10]} a={s.polso} /></g>,
   davanti: (s) => <Corda p={s.polso} />,
@@ -450,6 +480,7 @@ const legRaise: Esecuzione = {
   A: { anca: [100, 116], busto: -90, mano: [100, 12], gomito: [10, 30], piede: [102, 190], ginocchio: [40, 0] },
   B: { anca: [104, 112], busto: -94, mano: [100, 12], gomito: [10, 30], piede: [174, 110], ginocchio: [40, 0] },
   lineare: true,
+  tre: { presa: 34 },
   primari: ['addome'],
   pavimento: false,
   dietro: () => <Linea a={[60, 10]} b={[140, 10]} w={4} c={FERRO} />,
@@ -461,6 +492,7 @@ const plank: Esecuzione = {
   A: { anca: [86, 158], busto: -10, mano: [160, 181], gomito: [0, 40], piede: [26, 180], ginocchio: [0, 30], punta: 60 },
   B: { anca: [86, 156], busto: -11, mano: [160, 181], gomito: [0, 40], piede: [26, 180], ginocchio: [0, 30], punta: 60 },
   lineare: true,
+  tre: { presa: 12 },
   primari: ['addome'], secondari: ['spalle', 'glutei'],
   statico: true,
   consigli: ['Gomiti sotto le spalle.', 'Corpo dritto: niente bacino alto o basso.', 'Stringi glutei e addome e respira.'],

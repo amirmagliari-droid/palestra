@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { supporta3D } from '../tre/supporto';
+import { Protezione3D } from '../tre/Protezione3D';
 import type { Allenamento, Scheda } from '../tipi';
 import { nomeEsercizio, useStato } from '../store';
 import { CartaProgramma } from './Schede';
@@ -9,6 +11,8 @@ import { Icona } from '../componenti/Icona';
 import { Numero } from '../componenti/Numero';
 import { esecuzioneDi } from '../esecuzione/esercizi';
 import { NOMI_MUSCOLI, Omino, type Muscolo } from '../esecuzione/Omino';
+
+const Scena3D = lazy(() => import('../tre/Scena3D'));
 
 function saluto(): string {
   const h = new Date().getHours();
@@ -78,7 +82,15 @@ function EroeAllenamento({ scheda, onInizia }: { scheda: Scheda; onInizia: () =>
     <section className="eroe-allenamento">
       <div className="eroe-palco" aria-hidden="true">
         <div className="eroe-alone" />
-        {def && <div key={voce.esercizioId} className="eroe-omino"><Omino def={def} piccolo /></div>}
+        {def && (supporta3D()
+          ? <div className="eroe-omino tre">
+              <Protezione3D ripiego={<Omino def={def} piccolo />}>
+                <Suspense fallback={<Omino def={def} piccolo />}>
+                  <Scena3D esercizioId={voce.esercizioId} gruppo={esercizi.find((x) => x.id === voce.esercizioId)?.gruppo} didascalia={false} suggerimento={false} />
+                </Suspense>
+              </Protezione3D>
+            </div>
+          : <div key={voce.esercizioId} className="eroe-omino"><Omino def={def} piccolo /></div>)}
       </div>
       <div className="eroe-testo">
         <span className="etichetta-carta">Tocca a</span>

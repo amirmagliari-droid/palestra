@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { interpola, morbido, scheletroFronte, scheletroProfilo, somma, type P, type Posa, type Scheletro } from './motore';
 import { DefsFigura, FiguraFronte, FiguraProfilo, RaggiX } from './Figura';
+import type { Opzioni3D } from '../tre/posa3d';
 
 export type Muscolo =
   | 'petto' | 'pettoAlto' | 'pettoBasso' | 'dorsali' | 'trapezio' | 'lombari'
@@ -31,6 +32,8 @@ export interface Esecuzione {
   statico?: boolean;
   /** Mani in linea retta (guide del multipower, cavi, lat machine) invece che ad arco. */
   lineare?: boolean;
+  /** Parametri per la scena 3D: presa, gomiti, piedi, inquadratura. */
+  tre?: Opzioni3D;
 }
 
 // ═══════════════ Attrezzi ═══════════════

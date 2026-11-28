@@ -1,4 +1,9 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { esecuzioneDi } from '../esecuzione/esercizi';
+import { supporta3D } from '../tre/supporto';
+import { Protezione3D } from '../tre/Protezione3D';
+
+const Scena3D = lazy(() => import('../tre/Scena3D'));
 import { NOMI_MUSCOLI, Omino } from '../esecuzione/Omino';
 import { useStato } from '../store';
 import { ultimaVolta } from '../analisi';
@@ -16,9 +21,11 @@ export function FoglioEsecuzione({ esercizioId, onChiudi }: { esercizioId: strin
   const perLato = /per lato/.test(voceScheda?.nota ?? '');
   return (
     <Foglio titolo={e?.nome ?? 'Esecuzione'} onChiudi={onChiudi} alto>
-      <div className="palco">
+      <div className={`palco${supporta3D() ? ' palco3d' : ''}`}>
         <div className="palco-luce" />
-        <Omino def={def} />
+        {supporta3D()
+          ? <Protezione3D ripiego={<Omino def={def} />}><Suspense fallback={<Omino def={def} />}><Scena3D esercizioId={esercizioId} gruppo={e?.gruppo} /></Suspense></Protezione3D>
+          : <Omino def={def} />}
       </div>
       {(carico != null || prima) && (
         <div className="carico-esecuzione">
@@ -42,10 +49,21 @@ export function FoglioEsecuzione({ esercizioId, onChiudi }: { esercizioId: strin
   );
 }
 
-/** Miniatura ferma dell'omino (per elenchi e schede). */
+/** Miniatura dell'esercizio: foto 3D quando è pronta, disegno nel frattempo (o se il 3D non c'è). */
 export function Miniatura({ esercizioId }: { esercizioId: string }) {
   const { esercizi } = useStato();
   const e = esercizi.find((x) => x.id === esercizioId);
   const { def } = esecuzioneDi(esercizioId, e?.gruppo);
+  const [foto, setFoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!supporta3D()) return;
+    let vivo = true;
+    void import('../tre/miniature3d').then((m) => {
+      const pronta = m.miniatura(esercizioId, e?.gruppo, (u) => { if (vivo) setFoto(u); });
+      if (pronta && vivo) setFoto(pronta);
+    });
+    return () => { vivo = false; };
+  }, [esercizioId, e?.gruppo]);
+  if (foto) return <span className="miniatura foto3d"><img src={foto} alt="" draggable={false} /></span>;
   return <span className="miniatura"><Omino def={def} piccolo fermo inquadra="14 14 172 172" /></span>;
 }

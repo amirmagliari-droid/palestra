@@ -2,13 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { Galleria } from './esecuzione/Galleria';
+import { Galleria3D } from './tre/Galleria3D';
 import './stile.css';
 
 Object.assign(window, { __palestraVersione: __VERSIONE__ });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.hash.startsWith('#galleria') ? <Galleria /> : <App />}
+    {location.hash.startsWith('#galleria') ? <Galleria /> : location.hash.startsWith('#tre') ? <Galleria3D /> : <App />}
   </StrictMode>,
 );
 

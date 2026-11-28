@@ -163,7 +163,8 @@ export function iniziaAllenamento(da?: Scheda | Allenamento): Allenamento {
       ...(v.riscaldamento ? { riscaldamento: v.riscaldamento } : {}),
       ...(v.nota ? { nota: v.nota } : {}),
       ...(v.kg != null ? { kg: v.kg } : {}),
-      serie: Array.from({ length: Math.max(1, v.serie) }, () => ({ kg: null, reps: null, fatta: false })),
+      // Le serie allenanti partono già con il carico di lavoro della scheda.
+      serie: Array.from({ length: Math.max(1, v.serie) }, () => ({ kg: v.kg ?? null, reps: null, fatta: false })),
     }));
   } else if (da) {
     voci = da.voci.map((v) => ({
@@ -187,6 +188,23 @@ export function iniziaAllenamento(da?: Scheda | Allenamento): Allenamento {
 export function salvaAllenamento(a: Allenamento) {
   aggiorna({ allenamenti: stato.allenamenti.map((x) => (x.id === a.id ? a : x)).sort(perData) });
   scrivi(db.salva('allenamenti', a));
+}
+
+/** A fine allenamento il carico delle schede diventa quello usato nelle serie allenanti. */
+export function aggiornaCarichiSchede(a: Allenamento) {
+  if (!a.schedaId) return;
+  const sc = stato.schede.find((x) => x.id === a.schedaId);
+  if (!sc) return;
+  let cambiata = false;
+  const voci = sc.voci.map((v) => {
+    const fatte = a.voci.filter((x) => x.esercizioId === v.esercizioId).flatMap((x) => x.serie.filter((s) => s.fatta && s.kg != null));
+    if (!fatte.length) return v;
+    const kgUsati = Math.max(...fatte.map((s) => s.kg ?? 0));
+    if (kgUsati === v.kg) return v;
+    cambiata = true;
+    return { ...v, kg: kgUsati };
+  });
+  if (cambiata) salvaScheda({ ...sc, voci });
 }
 
 export function eliminaAllenamento(id: string) {

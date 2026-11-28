@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Allenamento, Esercizio, Serie, VoceAllenamento } from '../tipi';
-import { avvisa, eliminaAllenamento, nomeEsercizio, salvaAllenamento, useStato } from '../store';
+import { aggiornaCarichiSchede, avvisa, eliminaAllenamento, nomeEsercizio, salvaAllenamento, useStato } from '../store';
 import { ultimaVolta } from '../analisi';
 import { avviaTimer, fermaTimer, sbloccaAudio } from '../timer';
 import { durata, kg, orologio, plurale, quantoFa, serieValida, tonnellate, uid, vibra, volumeAllenamento } from '../util';
@@ -95,7 +95,9 @@ export function SchermataAllenamento({ id, onChiudi, onFinito }: {
     const voci = a.voci
       .map((v) => ({ ...v, serie: v.serie.filter(serieValida) }))
       .filter((v) => v.serie.length > 0);
-    salvaAllenamento({ ...a, voci, fine: Date.now(), ...(nota.trim() ? { nota: nota.trim() } : {}) });
+    const finito = { ...a, voci, fine: Date.now(), ...(nota.trim() ? { nota: nota.trim() } : {}) };
+    salvaAllenamento(finito);
+    aggiornaCarichiSchede(finito);
     fermaTimer();
     onFinito(a.id);
   };
@@ -281,6 +283,7 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEse
         <div className="riga-serie intestazione">
           <span>Serie</span><span>Prima</span><span>{libero ? '+kg' : 'kg'}</span><span>Ripet.</span><span />
         </div>
+        {riscaldi.length > 0 && <div className="sezione-serie riscaldo"><Icona nome="fiamma" dim={12} /> Riscaldamento · leggero, non conta</div>}
         {riscaldi.map((r, i) => {
           const fatto = !!voce.riscFatte?.[i];
           return (
@@ -296,6 +299,9 @@ function BloccoEsercizio({ voce, esercizio, allenamento, onCambia, onMenu, onEse
             </div>
           );
         })}
+        <div className="sezione-serie allenanti">
+          Serie allenanti · {voce.serie.length} × {voce.obiettivo ?? '—'}{voce.kg != null ? ` · ${kg(voce.kg)} kg${perLato ? ' per lato' : ''}` : ''}
+        </div>
         {voce.serie.map((s, i) => {
           const p = prima?.serie[i];
           const sopra = voce.serie.slice(0, i).reverse().find((x) => x.fatta);
